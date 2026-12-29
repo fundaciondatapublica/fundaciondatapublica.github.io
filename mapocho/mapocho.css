@@ -4,7 +4,7 @@ main h2 { font-size: clamp(26px, 3.4vw, 38px); font-weight: 800; color: var(--vi
 main a { text-underline-offset: 3px; }
 .mp-hero { position: relative; overflow: hidden; padding: 52px 0 44px; }
 .mp-hero .wrap { position: relative; }
-.mp-hero h1 span { white-space: nowrap; }
+@media (min-width: 380px) { .mp-hero h1 span { white-space: nowrap; } }
 .rio { display: none; position: absolute; right: 0; top: 0; height: 100%; width: 44%; -webkit-mask-image: linear-gradient(90deg, transparent, #000 30%); mask-image: linear-gradient(90deg, transparent, #000 30%); }
 @media (min-width: 1000px) { .rio { display: block; } .mp-hero .bajada, .mp-hero h1 { max-width: 55% !important; } }
 .mp-hero h1 { font-size: clamp(36px, 5.2vw, 68px); font-weight: 900; letter-spacing: -.035em; color: var(--violeta); line-height: 1; }
@@ -78,7 +78,7 @@ main .mp-usar { background: #fff; border-top: 1px solid var(--filete); }
 .usos pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 400 14px/1.5 var(--mono); background: var(--papel); padding: 14px; border-radius: var(--radio); margin: 0 0 12px; }
 .usos li { padding: 4px 0; }
 
-.insertado .nav, .insertado .pie, .insertado .mp-hero, .insertado main section:not(.mp-viz), .insertado .mp-salto { display: none; }
+.insertado .nav, .insertado .pie, .insertado .mp-hero, .insertado main > section:not(.mp-viz), .insertado .mp-salto { display: none; }
 .insertado .solo-insertado { display: block; font-size: 14px; margin: 14px 0 0; }
 .insertado main .mp-viz { padding: 20px 0; border: 0; }
 

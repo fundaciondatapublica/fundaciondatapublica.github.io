@@ -5,7 +5,7 @@ import csv, html, json, pathlib, re, sys
 R = pathlib.Path(sys.argv[1]); S = pathlib.Path(__file__).resolve().parent.parent
 e = lambda t: html.escape(t, quote=True)
 tabla = lambda p: list(csv.DictReader((R / p).open(newline="", encoding="utf-8")))
-F, B = tabla("catalogo/fuentes.csv"), tabla("catalogo/brechas.csv")
+F, B = tabla("catalogo/fuentes.csv"), [x for x in tabla("catalogo/brechas.csv") if x["estado"] != "Encontrada"]
 for x in F: x["nota"] = x["nota"].replace(". Índice en expedientes-sma.csv", "")
 MES = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split()
 SIGLAS = {"SMA": "Superintendencia del Medio Ambiente (SMA)", "DGA": "Dirección General de Aguas (DGA)", "ACHIPIA": "Agencia Chilena para la Inocuidad y Calidad Alimentaria (ACHIPIA)",
@@ -22,7 +22,7 @@ def fecha(f):
 corte = max(x["comprobado"] for x in F if x["comprobado"]); dia = fecha(corte)
 URL = "https://fundaciondatapublica.org/mapocho/"
 PUB = json.loads((R / "publicacion.json").read_text(encoding="utf-8"))
-AUT = PUB["autores"]
+AUT = PUB["autores"]; NOMBRE = PUB["titulo"].split(". ")[0]
 CITA = "; ".join(f"{a['apellido']}, {a['nombre']}" for a in AUT) + f" ({corte[:4]}). {PUB['titulo']} (versión {PUB['version']}) [conjunto de datos]. Fundación Data Pública. " + (f"https://doi.org/{PUB['doi']}" if PUB["doi"] else URL)
 TEMAS = [("Causa", "Qué pasó y quién responde"), ("Agua", "Agua"), ("Salud", "Salud"), ("Ecosistemas", "Ecosistemas"),
          ("Economía y comunidades", "Riego, trabajo y comunidades"), ("Antecedentes", "Antecedentes"), ("Todos", "Todo el caso")]
@@ -48,7 +48,10 @@ lista = "\n".join(
     f'<li id="{x["id"]}" class="fuente" data-k="{CL[x["tipo"]]}" data-t="{e(x["tema"])}"><p class="meta">{x["id"]} · {e(dict(TEMAS)[x["tema"]])} · {e(x["tipo"])}</p>'
     f'<h3><a href="{e(x["enlace"])}" target="_blank" rel="noopener">{e(x["titulo"])}<span class="skip"> (se abre en otra pestaña)</span></a></h3><p>{e(x["institucion"])}, {fecha(x["fecha"])}.{" " + e(x["nota"]).rstrip(".") + "." if x["nota"] else ""}'
     f'{" <b>El enlace no respondía al " + dia + ".</b>" if "404" in x["estado_enlace"] else ""}</p><button type="button" class="copiar" data-cita="{x["id"]}">Copiar referencia<span class="skip"> de {x["id"]}</span></button></li>' for x in F)
-faltan = "\n".join(f'<li id="{x["id"]}"><b>{e(x["que_falta"])}</b><span>Podría tenerlo: {e(x["organismo"])}</span></li>' for x in B)
+URLF = {x["id"]: x["enlace"] for x in F}
+def con_fuentes(t):  # convierte «LB-063» en un enlace a esa fuente
+    return re.sub(r"LB-\d{3}", lambda m: f'<a href="{e(URLF[m[0]])}" target="_blank" rel="noopener">{m[0]}<span class="skip"> (se abre en otra pestaña)</span></a>', e(t))
+faltan = "\n".join(f'<li id="{x["id"]}"><b>{con_fuentes(x["que_falta"])}</b><span>Podría tenerlo: {e(x["organismo"])}</span></li>' for x in B)
 opciones = "".join(f'<option value="{e(t)}">{e(nm)}</option>' for t, nm in TEMAS)
 leyenda = "".join(f'<button type="button" class="ley" data-k="{k}" aria-pressed="true"><i class="{k}"></i>{NOM[k]} <b>{n[k]}</b></button>' for k in ("of", "pr", "ot", "fa"))
 
@@ -59,7 +62,7 @@ CT = {a: b for a, b, _ in TIPOS}
 DS = "lunes martes miércoles jueves viernes sábado domingo".split()
 def evento(x):
     k = CT[x["tipo"]]; ext = ""
-    if k == "dec": ext = f'<p class="dato"><b>¿Están los datos o documentos?</b> {e(x["datos_o_respuesta"])}.</p>'
+    if k == "dec": ext = f'<p class="dato"><b>¿Están los datos o documentos?</b> {con_fuentes(x["datos_o_respuesta"])}.</p>'
     elif k == "ped": ext = f'<p class="dato"><b>¿Hubo respuesta?</b> {e(x["datos_o_respuesta"])}.</p>'
     fuente = x["datos_o_respuesta"] if k == "dic" else ("Fuente: " + x["respaldo"].lower())
     nota = " · fecha de la nota" if x["fecha_de_la_nota"] == "Sí" else ""
@@ -86,6 +89,7 @@ cont = {k: sum(CT[x["tipo"]] == k for x in LT) for k in CT.values()}
 ley_t = "".join(f'<button type="button" class="ley lt" data-k="{k}" aria-pressed="true"><i class="{k}"></i>{nm} <b>{cont[k]}</b></button>' for _, k, nm in TIPOS)
 actores = "".join(f'<option>{e(a)}</option>' for a in sorted({x["actor"] for x in LT}))
 sin = sum(x["tipo"] == "Decisión" and x["datos_o_respuesta"].startswith("No encontramos") for x in LT)
+par = sum(x["tipo"] == "Decisión" and x["datos_o_respuesta"].startswith("En parte") for x in LT)
 ndec, nped = cont["dec"], cont["ped"]
 MN = tabla("datos/manganeso-los-almendros.csv")
 import statistics
@@ -106,15 +110,15 @@ def parte(a, b):
     return re.sub(r'(href|src)="(assets/|privacidad)', r'\1="/\2', t)
 nav, pie = parte('<nav class="nav"', "</nav>"), parte('<footer class="pie">', "</footer>")
 css = re.search(r"assets/site\.css\?v=\d+", inicio)[0]
-desc = f"Línea de tiempo con {len(LT)} hechos sobre los vertimientos al río Mapocho y {len(F)} fuentes para consultar, citar y reutilizar."
-ld = {"@context": "https://schema.org", "@type": "Dataset", "name": "Mapocho: qué pasó y con qué datos se decidió", "description": desc, "url": URL,
+desc = f"Línea de tiempo con {len(LT)} hechos sobre los vertimientos de la mina Los Bronces, de Anglo American, al río Mapocho y {len(F)} fuentes para consultar, citar y reutilizar."
+ld = {"@context": "https://schema.org", "@type": "Dataset", "name": NOMBRE, "description": desc, "url": URL,
       "inLanguage": "es-CL", "dateModified": corte, "license": "https://creativecommons.org/licenses/by-sa/4.0/deed.es", "isAccessibleForFree": True,
       "version": PUB["version"], "author": [dict({"@type": "Person", "familyName": a["apellido"], "givenName": a["nombre"]}, **({"@id": "https://orcid.org/" + a["orcid"]} if a["orcid"] else {})) for a in AUT],
       **({"identifier": "https://doi.org/" + PUB["doi"]} if PUB["doi"] else {}), "publisher": {"@id": "https://fundaciondatapublica.org/#organizacion", "@type": "Organization", "name": "Fundación Data Pública", "url": "https://fundaciondatapublica.org/"},
-      "keywords": ["río Mapocho", "Los Bronces", "calidad del agua", "transparencia", "datos abiertos"], "spatialCoverage": "Cuenca del río Mapocho, Región Metropolitana, Chile",
+      "keywords": ["río Mapocho", "Los Bronces", "Anglo American", "calidad del agua", "transparencia", "datos abiertos"], "spatialCoverage": "Cuenca del río Mapocho, Región Metropolitana, Chile",
       "citation": CITA, "distribution": [{"@type": "DataDownload", "encodingFormat": "text/csv", "contentUrl": URL + a} for a in ("linea.csv", "fuentes.csv", "faltan.csv")]}
-insertar = f'<iframe src="{URL}?insertar" title="Mapocho: qué pasó y con qué datos se decidió. Fundación Data Pública" width="100%" height="1000" style="border:0" loading="lazy"></iframe>'
-bib = f"@misc{{datapublica_mapocho_{corte[:4]},\n  author = {{{' and '.join(a['apellido'] + ', ' + a['nombre'] for a in AUT)}}},\n  publisher = {{{{Fundación Data Pública}}}},\n  title  = {{Mapocho: qué pasó y con qué datos se decidió}},\n  year   = {{{corte[:4]}}},\n  note   = {{Conjunto de datos, versión {PUB['version']}, {dia}}},\n  url    = {{{URL}}}\n}}"
+insertar = f'<iframe src="{URL}?insertar" title="{NOMBRE}. Fundación Data Pública" width="100%" height="1000" style="border:0" loading="lazy"></iframe>'
+bib = f"@misc{{datapublica_losbronces_{corte[:4]},\n  author = {{{' and '.join(a['apellido'] + ', ' + a['nombre'] for a in AUT)}}},\n  publisher = {{{{Fundación Data Pública}}}},\n  title  = {{{NOMBRE}}},\n  year   = {{{corte[:4]}}},\n  note   = {{Conjunto de datos, versión {PUB['version']}, {dia}}},\n  url    = {{{URL}}}\n}}"
 
 import math
 def rio():
@@ -133,24 +137,27 @@ def rio():
     return '<svg class="rio" viewBox="0 0 700 520" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">' + "".join(t) + "</svg>"
 rio = rio()
 
+# Sección opcional: con un segundo argumento se genera solo una vista previa local, sin tocar la página publicada.
+extra = pathlib.Path(sys.argv[2]).read_text(encoding="utf-8") if len(sys.argv) > 2 else ""
+
 pagina = f'''<!DOCTYPE html>
 <html lang="es-CL">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mapocho: qué pasó y con qué datos se decidió · Data Pública</title>
+<title>{NOMBRE} · Data Pública</title>
 <meta name="description" content="{desc}">
 <link rel="canonical" href="{URL}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Fundación Data Pública">
 <meta property="og:locale" content="es_CL">
 <meta property="og:url" content="{URL}">
-<meta property="og:title" content="Mapocho: qué pasó y con qué datos se decidió">
+<meta property="og:title" content="{NOMBRE}">
 <meta property="og:description" content="{desc}">
 <meta property="og:image" content="{URL}compartir.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Mapocho: qué pasó y con qué datos se decidió. {len(F)} fuentes y {len(B)} datos que no encontramos.">
+<meta property="og:image:alt" content="{NOMBRE}. {len(F)} fuentes y {len(B)} datos que no encontramos.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#4C1D95">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
@@ -164,14 +171,14 @@ pagina = f'''<!DOCTYPE html>
 {nav}
 <main id="contenido">
 <header class="mp-hero">{rio}<div class="wrap">
-<p class="kicker">Los Bronces y el río Mapocho · revisado el {dia}</p>
-<h1>Mapocho: <span>qué pasó y con</span> <span>qué datos se decidió</span></h1>
-<p class="bajada">Una línea de tiempo de los vertimientos de la mina Los Bronces: lo que ocurrió en el río, lo que decidió el Estado y la información que se ha pedido. Cada hecho lleva su fuente.</p>
+<p class="kicker">Vertimientos al río Mapocho · revisado el {dia}</p>
+<h1><span>Los Bronces</span> <span>en el Mapocho:</span> <span>qué pasó y con</span> <span>qué datos se decidió</span></h1>
+<p class="bajada">Una línea de tiempo de los vertimientos de la mina Los Bronces, operada por Anglo American: lo que ocurrió en el río, lo que decidió el Estado y la información que se ha pedido. Cada hecho lleva su fuente.</p>
 </div></header>
 
 <section class="mp-viz" aria-labelledby="t-linea"><div class="wrap">
 <h2 id="t-linea">{len(LT)} hechos, día por día</h2>
-<p class="intro">Elige un día para ver qué pasó. En {sin} de las {ndec} decisiones no encontramos publicados los datos o documentos de respaldo.</p>
+<p class="intro">Elige un día para ver qué pasó. En {sin} de las {ndec} decisiones no encontramos publicados los datos o documentos de respaldo. En otras {par} encontramos solo una parte.</p>
 <div class="controles"><div class="leyenda" role="group" aria-label="Mostrar u ocultar tipos de hechos">{ley_t}</div>
 <label class="actor">Quién actuó<select id="actor"><option value="">Todos</option>{actores}</select></label></div>
 <div class="linea-t" role="group" aria-label="Días">{"".join(col)}</div>
@@ -179,7 +186,7 @@ pagina = f'''<!DOCTYPE html>
 <div class="jornadas" id="jornadas" aria-live="polite">{"".join(det)}</div>
 <p class="solo-insertado">Fuente: <a href="{URL}" target="_blank" rel="noopener">Fundación Data Pública, fundaciondatapublica.org/mapocho</a> · {dia} · CC BY-SA 4.0</p>
 </div></section>
-
+{extra}
 <section class="mp-mn" aria-labelledby="t-mn"><div class="wrap dos">
 <div><h2 id="t-mn">El 19 de diciembre, el manganeso fue {veces} veces el máximo medido en 30 años</h2>
 <p>Es lo que muestran las mediciones de la DGA en Los Almendros, un punto del Mapocho en Lo Barnechea. Entre {a0} y {a1} se tomaron ahí {len(antes)} muestras.</p>
@@ -228,7 +235,7 @@ pagina = f'''<!DOCTYPE html>
 <div class="intro"><p>Cada hecho enlaza a un documento oficial o a una nota de prensa, y dice cuál de los dos es. Las citas son textuales. Solo incluimos dichos de personas que ejercen un cargo público, de cualquier sector. Cuando las fuentes se contradicen, lo decimos.</p>
 <p>Que dos hechos aparezcan juntos no significa que uno cause el otro. Los procedimientos y las causas están en curso: ninguno es una condena. «No encontramos» quiere decir solo eso, porque un documento puede existir y no estar a la vista.</p></div>
 <details><summary>Ver los {len(B)} datos que buscamos y no encontramos</summary><ul class="faltan">{faltan}</ul></details>
-<p class="nota">¿Viste un error, tienes uno de esos datos o falta un hecho? <a href="mailto:fundaciondatapublica@proton.me?subject=Mapocho%3A%20correcci%C3%B3n">Escríbenos</a> y lo revisamos.</p>
+<p class="nota">¿Viste un error, tienes uno de esos datos o falta un hecho? <a href="mailto:fundaciondatapublica@proton.me?subject=Los%20Bronces%3A%20correcci%C3%B3n">Escríbenos</a> y lo revisamos.</p>
 </div></section>
 </main>
 {pie}
@@ -238,7 +245,7 @@ pagina = f'''<!DOCTYPE html>
 </body>
 </html>
 '''
-(S / "mapocho/index.html").write_text(pagina, encoding="utf-8")
+(S / "mapocho" / ("vista-previa.html" if extra else "index.html")).write_text(pagina, encoding="utf-8")
 for a, b in (("linea", "../linea-de-tiempo/linea"), ("fuentes", "fuentes"), ("faltan", "brechas"), ("manganeso", "../datos/manganeso-los-almendros")):
     (S / f"mapocho/{a}.csv").write_bytes(b"\xef\xbb\xbf" + (R / f"catalogo/{b}.csv").read_bytes())
 print(len(LT), "hechos,", len(F), "fuentes,", len(B), "faltantes;", n)
