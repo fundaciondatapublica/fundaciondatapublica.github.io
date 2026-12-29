@@ -51,7 +51,7 @@ lista = "\n".join(
 URLF = {x["id"]: x["enlace"] for x in F}
 def con_fuentes(t):  # convierte «LB-063» en un enlace a esa fuente
     return re.sub(r"LB-\d{3}", lambda m: f'<a href="{e(URLF[m[0]])}" target="_blank" rel="noopener">{m[0]}<span class="skip"> (se abre en otra pestaña)</span></a>', e(t))
-faltan = "\n".join(f'<li id="{x["id"]}"><b>{con_fuentes(x["que_falta"])}</b><span>Podría tenerlo: {e(x["organismo"])}</span></li>' for x in B)
+faltan = "\n".join(f'<li id="{x["id"]}"><b>{con_fuentes(x["que_falta"])}</b><span>Podría tenerlo: {e(x["organismo"])}</span><a class="tengo" href="https://github.com/fundaciondatapublica/los-bronces/issues/new?template=2-documento.yml&amp;brecha={x["id"]}" target="_blank" rel="noopener">Tengo este dato<span class="skip"> ({x["id"]}, se abre en otra pestaña)</span></a></li>' for x in B)
 opciones = "".join(f'<option value="{e(t)}">{e(nm)}</option>' for t, nm in TEMAS)
 leyenda = "".join(f'<button type="button" class="ley" data-k="{k}" aria-pressed="true"><i class="{k}"></i>{NOM[k]} <b>{n[k]}</b></button>' for k in ("of", "pr", "ot", "fa"))
 
@@ -173,6 +173,9 @@ def historia():
         s.append(f'<div class="etapa e{ne}"><h3 style="--c:{n};--n:{len(li)}">{e(nombre)}</h3><ol role="list">{it}</ol></div>'); tramos.append((ne, n, len(ids), len(li) - len(ids))); n += len(li)
     return f'<div class="historia" id="historia" style="--total:{n}" role="region" aria-label="Línea de tiempo por etapas" tabindex="0">{dibujo(tramos, n - 1)}{"".join(s)}</div>'
 
+GH = "https://github.com/fundaciondatapublica/los-bronces"
+OT = '<span class="skip"> (se abre en otra pestaña)</span>'
+
 pagina = f'''<!DOCTYPE html>
 <html lang="es-CL">
 <head>
@@ -208,6 +211,7 @@ pagina = f'''<!DOCTYPE html>
 <p class="kicker">Vertimientos al río Mapocho · revisado el {dia}</p>
 <h1><span>Los Bronces</span> <span>en el Mapocho:</span> <span>qué pasó y con</span> <span>qué datos se decidió</span></h1>
 <p class="bajada">Seguimos los vertimientos de la mina Los Bronces, de Anglo American Sur, controlada por Anglo American: lo que ocurre en el río, lo que decide el Estado y cómo responde a quienes piden información.</p>
+<p class="atajos"><a class="btn" href="#recorrido">Ver la historia</a> <a class="btn btn-sec" href="#usar">Trabajar con los datos</a></p>
 </div></header>
 
 <section class="mp-cifras" aria-label="Tres datos para empezar"><div class="wrap">
@@ -217,7 +221,7 @@ pagina = f'''<!DOCTYPE html>
 <p class="nota">Los procedimientos y las causas están en curso: ninguno es una condena.</p>
 </div></section>
 
-<section class="mp-hist" aria-labelledby="t-hist"><div class="wrap">
+<section class="mp-hist" id="recorrido" aria-labelledby="t-hist"><div class="wrap">
 <h2 id="t-hist">Cómo empezó y cómo sigue esta historia</h2>
 <p class="intro">Estamos siguiendo el caso. Estos son sus momentos principales hasta el {dia}.</p>
 </div>
@@ -279,11 +283,19 @@ pagina = f'''<!DOCTYPE html>
 <div class="intro"><p>Cada hecho enlaza a un documento oficial o a una nota de prensa, y dice cuál de los dos es. Las citas son textuales. Solo incluimos dichos de personas que ejercen un cargo público, de cualquier sector. Cuando las fuentes se contradicen, lo decimos.</p>
 <p>Que dos hechos aparezcan juntos no significa que uno cause el otro. Los procedimientos y las causas están en curso: ninguno es una condena. «No encontramos» quiere decir solo eso, porque un documento puede existir y no estar a la vista.</p></div>
 <details><summary>Ver los {len(B)} datos que buscamos y no encontramos</summary><ul class="faltan">{faltan}</ul></details>
-<p class="nota">¿Viste un error, tienes uno de esos datos o falta un hecho? <a href="mailto:fundaciondatapublica@proton.me?subject=Los%20Bronces%3A%20correcci%C3%B3n">Escríbenos</a> y lo revisamos.</p>
+<p class="nota">¿Viste un error, tienes uno de esos datos o falta un hecho? <a href="#usar">Mira cómo aportar</a> o <a href="mailto:fundaciondatapublica@proton.me?subject=Los%20Bronces%3A%20correcci%C3%B3n">escríbenos</a>. Lo revisamos.</p>
 </div></section>
 <section class="mp-usar" id="usar" aria-labelledby="t-usar"><div class="wrap">
-<h2 id="t-usar">Usa estos datos</h2>
-<p class="intro">Son abiertos, con <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">licencia CC BY-SA 4.0</a>: <a href="linea.csv" download>hechos</a> y <a href="fuentes.csv" download>fuentes</a> en CSV, o todo en <a href="https://github.com/fundaciondatapublica/los-bronces" target="_blank" rel="noopener">GitHub</a>.</p>
+<h2 id="t-usar">Trabaja con estos datos</h2>
+<p class="intro">Son abiertos: puedes usarlos, corregirlos y completarlos, con <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">licencia CC BY-SA 4.0{OT}</a>.</p>
+<ul class="puertas">
+<li><h3>Descarga</h3><p>Planillas en CSV, listas para abrir.</p><p><a href="linea.csv" download>Hechos</a> · <a href="fuentes.csv" download>Fuentes</a> · <a href="manganeso.csv" download>Manganeso desde 1995</a> · <a href="faltan.csv" download>Lo que falta</a></p></li>
+<li><h3>Corrige</h3><p>Avísanos si un hecho, una cifra o un enlace tiene un error.</p><p><a href="{GH}/issues/new?template=1-corregir.yml" target="_blank" rel="noopener">Corregir un dato en GitHub{OT}</a></p></li>
+<li><h3>Completa</h3><p>Hay {len(B)} datos que buscamos y no encontramos. Quizás tienes uno.</p><p><a href="{GH}/issues/new?template=2-documento.yml" target="_blank" rel="noopener">Aportar un documento en GitHub{OT}</a></p></li>
+<li><h3>Reutiliza</h3><p>El repositorio trae el método, el diccionario de datos y la guía para colaborar.</p><p><a href="{GH}" target="_blank" rel="noopener">Ir al repositorio en GitHub{OT}</a></p></li>
+</ul>
+<p class="nota">Para usar los formularios necesitas una cuenta de GitHub, y lo que escribas ahí es público: no incluyas datos personales ni de salud. Si prefieres, <a href="mailto:fundaciondatapublica@proton.me?subject=Los%20Bronces%3A%20aporte">escríbenos</a>.</p>
+<p class="nota">Para seguir el caso en su origen: <a href="https://www.gob.cl/reportemapocho/" target="_blank" rel="noopener">Reporte Mapocho, del Gobierno{OT}</a>, <a href="https://snifa.sma.gob.cl/Sancionatorio/Ficha/4797" target="_blank" rel="noopener">expediente de la SMA{OT}</a> y <a href="https://ocdmapocho.cl/" target="_blank" rel="noopener">Observatorio Ciudadano Río Mapocho{OT}</a>, independiente de la fundación.</p>
 <details><summary>Cómo citar o insertar en tu sitio</summary><div class="usos">
 <div><h3>Cita</h3><pre id="c-cita" tabindex="0">{e(CITA)}</pre><button type="button" class="btn btn-sec btn-chico" data-copiar="c-cita">Copiar cita</button> <button type="button" class="btn btn-sec btn-chico" data-copiar="c-bib">Copiar BibTeX</button><pre id="c-bib" hidden>{e(bib)}</pre></div>
 <div><h3>Insertar</h3><pre id="c-ins" tabindex="0">{e(insertar)}</pre><button type="button" class="btn btn-sec btn-chico" data-copiar="c-ins">Copiar código</button></div>
@@ -301,3 +313,35 @@ pagina = f'''<!DOCTYPE html>
 for a, b in (("linea", "../linea-de-tiempo/linea"), ("fuentes", "fuentes"), ("faltan", "brechas"), ("manganeso", "../datos/manganeso-los-almendros")):
     (S / f"mapocho/{a}.csv").write_bytes(b"\xef\xbb\xbf" + (R / f"catalogo/{b}.csv").read_bytes())
 print(len(LT), "hechos,", len(F), "fuentes,", len(B), "faltantes;", n)
+
+# Bloque de la portada: cinco momentos sobre el río y tres entradas. Se escribe entre las marcas de index.html.
+MOM = [("L-003", "Primer rebalse de solución ácida"), ("L-027", "La SMA formula tres cargos"), ("L-034", "Manganeso: 32,4 mg/L en una muestra"), ("L-077", "Se autoriza volver a regar"), ("L-081", "Sigue la paralización, hasta el 15 de enero")]
+cy = lambda x: 45 + 20 * math.sin(x / 170 + .4)
+curso = "M" + " L".join(f"{x} {cy(x):.1f}" for x in range(-900, 1981, 10))
+puntos = "".join(f'<circle cx="{216 * i + 14}" cy="{cy(216 * i + 14):.1f}" r="10" fill="#F6F3EC" stroke="#1E1B14" stroke-width="5"/>' for i in range(5))
+momentos = "".join(f'<li><a href="/mapocho/#{i}">{dia_mes(XL[i]["fecha"])}<span>{e(tx)}</span></a></li>' for i, tx in MOM)
+bloque = f'''<!-- mapocho-portada:inicio (lo escribe _herramientas/mapocho.py) -->
+        <section class="seccion caso" id="mapocho" aria-labelledby="caso-t">
+            <div class="wrap">
+                <div class="seccion-cab">
+                    <div>
+                        <span class="folio">Proyecto en curso · {dia}</span>
+                        <h2 id="caso-t">Los Bronces en el Mapocho: qué pasó y con qué datos se decidió</h2>
+                    </div>
+                    <p><b>Cuenten la dura: ¿con qué datos están decidiendo sobre el Mapocho?</b> Seguimos los vertimientos de la mina al río y lo que decide el Estado. Cada hecho lleva a su fuente.</p>
+                </div>
+                <svg class="caso-rio" viewBox="0 0 1080 90" aria-hidden="true" fill="none"><path d="{curso}" stroke="#0E6E86" stroke-width="30"/>{puntos}</svg>
+                <ol class="caso-momentos" role="list">{momentos}</ol>
+                <div class="capas tres">
+                    <article class="capa destacada"><h3>Recorre la historia</h3><p>{len(LT)} hechos, día por día: el río, las decisiones y las preguntas sin respuesta.</p><a href="/mapocho/">Ver la línea de tiempo →</a></article>
+                    <article class="capa"><h3>Usa los datos</h3><p>Los hechos, las fuentes y 30 años de mediciones de manganeso, en planillas abiertas.</p><a href="/mapocho/#usar">Descargar →</a></article>
+                    <article class="capa"><h3>Trabaja con nosotros</h3><p>Corrige un dato, aporta un documento o ayuda a encontrar los {len(B)} que faltan.</p><a href="{GH}/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Colaborar en GitHub →{OT}</a></article>
+                </div>
+                <p class="nota">Las investigaciones y las causas están en curso: ninguna es una condena.</p>
+            </div>
+        </section>
+        <!-- mapocho-portada:fin -->'''
+if not extra:
+    nuevo, n = re.subn(r"<!-- mapocho-portada:inicio.*?<!-- mapocho-portada:fin -->", lambda _: bloque, inicio, flags=re.S)
+    assert n == 1, "Faltan las marcas mapocho-portada en index.html"
+    (S / "index.html").write_text(nuevo, encoding="utf-8")
