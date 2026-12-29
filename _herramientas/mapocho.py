@@ -23,7 +23,7 @@ corte = max(x["comprobado"] for x in F if x["comprobado"]); dia = fecha(corte)
 URL = "https://fundaciondatapublica.org/mapocho/"
 PUB = json.loads((R / "publicacion.json").read_text(encoding="utf-8"))
 AUT = PUB["autores"]; NOMBRE = PUB["titulo"].split(". ")[0]
-CITA = "; ".join(f"{a['apellido']}, {a['nombre']}" for a in AUT) + f" ({corte[:4]}). {PUB['titulo']} (versión {PUB['version']}) [conjunto de datos]. Fundación Data Pública. " + (f"https://doi.org/{PUB['doi']}" if PUB["doi"] else URL)
+CITA = "Fundación Data Pública [" + "; ".join(f"{a['apellido']}, {a['nombre']}" for a in AUT) + f"] ({corte[:4]}). {PUB['titulo']} (versión {PUB['version']}) [conjunto de datos]. " + (f"https://doi.org/{PUB['doi']}" if PUB["doi"] else URL)
 TEMAS = [("Causa", "Qué pasó y quién responde"), ("Agua", "Agua"), ("Salud", "Salud"), ("Ecosistemas", "Ecosistemas"),
          ("Economía y comunidades", "Riego, trabajo y comunidades"), ("Antecedentes", "Antecedentes"), ("Todos", "Todo el caso")]
 CL = {"Oficial": "of", "Prensa": "pr", "Empresa": "ot", "Iniciativa independiente": "ot"}
@@ -113,12 +113,12 @@ css = re.search(r"assets/site\.css\?v=\d+", inicio)[0]
 desc = f"Línea de tiempo con {len(LT)} hechos sobre los vertimientos de la mina Los Bronces, de Anglo American, al río Mapocho y {len(F)} fuentes para consultar, citar y reutilizar."
 ld = {"@context": "https://schema.org", "@type": "Dataset", "name": NOMBRE, "description": desc, "url": URL,
       "inLanguage": "es-CL", "dateModified": corte, "license": "https://creativecommons.org/licenses/by-sa/4.0/deed.es", "isAccessibleForFree": True,
-      "version": PUB["version"], "author": [dict({"@type": "Person", "familyName": a["apellido"], "givenName": a["nombre"]}, **({"@id": "https://orcid.org/" + a["orcid"]} if a["orcid"] else {})) for a in AUT],
+      "version": PUB["version"], "author": [{"@id": "https://fundaciondatapublica.org/#organizacion", "@type": "Organization", "name": "Fundación Data Pública"}] + [dict({"@type": "Person", "familyName": a["apellido"], "givenName": a["nombre"]}, **({"@id": "https://orcid.org/" + a["orcid"]} if a["orcid"] else {})) for a in AUT],
       **({"identifier": "https://doi.org/" + PUB["doi"]} if PUB["doi"] else {}), "publisher": {"@id": "https://fundaciondatapublica.org/#organizacion", "@type": "Organization", "name": "Fundación Data Pública", "url": "https://fundaciondatapublica.org/"},
       "keywords": ["río Mapocho", "Los Bronces", "Anglo American", "calidad del agua", "transparencia", "datos abiertos"], "spatialCoverage": "Cuenca del río Mapocho, Región Metropolitana, Chile",
       "citation": CITA, "distribution": [{"@type": "DataDownload", "encodingFormat": "text/csv", "contentUrl": URL + a} for a in ("linea.csv", "fuentes.csv", "faltan.csv")]}
 insertar = f'<iframe src="{URL}?insertar" title="{NOMBRE}. Fundación Data Pública" width="100%" height="1000" style="border:0" loading="lazy"></iframe>'
-bib = f"@misc{{datapublica_losbronces_{corte[:4]},\n  author = {{{' and '.join(a['apellido'] + ', ' + a['nombre'] for a in AUT)}}},\n  publisher = {{{{Fundación Data Pública}}}},\n  title  = {{{NOMBRE}}},\n  year   = {{{corte[:4]}}},\n  note   = {{Conjunto de datos, versión {PUB['version']}, {dia}}},\n  url    = {{{URL}}}\n}}"
+bib = f"@misc{{datapublica_losbronces_{corte[:4]},\n  author = {{{{{{Fundación Data Pública}}}} and {' and '.join(a['apellido'] + ', ' + a['nombre'] for a in AUT)}}},\n  publisher = {{{{Fundación Data Pública}}}},\n  title  = {{{NOMBRE}}},\n  year   = {{{corte[:4]}}},\n  note   = {{Conjunto de datos, versión {PUB['version']}, {dia}}},\n  url    = {{{URL}}}\n}}"
 
 import math
 def rio():
