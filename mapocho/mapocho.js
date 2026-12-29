@@ -6,7 +6,7 @@
   function enlace(texto, url) { var a = nodo('a', texto); a.href = url; a.target = '_blank'; a.rel = 'noopener'; return a; }
   function referencia(id) {
     var d = D[id];
-    return d.i + ' (' + d.f + '). ' + d.t + '. ' + d.u + ' — En: Fundación Data Pública, Mapocho: qué pasó y con qué datos se decidió, ' + id + '. ' + base + '#' + id;
+    return d.i + ' (' + d.f + '). ' + d.t + '. ' + d.u + ' — En: Fundación Data Pública, Los Bronces en el Mapocho: qué pasó y con qué datos se decidió, ' + id + '. ' + base + '#' + id;
   }
   function mostrar(id) {
     var d = D[id], p = nodo('p');
@@ -15,7 +15,7 @@
     detalle.append(nodo('p', d.k === 'fa' ? id + ' · No lo encontramos' : id + ' · ' + d.q + ' · ' + d.f, 'meta'), nodo('h3', d.t));
     if (d.k === 'fa') {
       detalle.append(nodo('p', 'Podría tenerlo: ' + d.i + '.'));
-      p.append('¿Lo tienes? ', enlace('Escríbenos', 'mailto:fundaciondatapublica@proton.me?subject=' + encodeURIComponent('Mapocho: tengo un dato, ' + id)));
+      p.append('¿Lo tienes? ', enlace('Escríbenos', 'mailto:fundaciondatapublica@proton.me?subject=' + encodeURIComponent('Los Bronces: tengo un dato, ' + id)));
     } else {
       detalle.append(nodo('p', d.i + (d.n ? '. ' + d.n : '')));
       p.append(enlace('Abrir la fuente (otra pestaña)', d.u));
@@ -25,19 +25,37 @@
   marcas.forEach(function (m) {
     m.setAttribute('aria-pressed', 'false');
     m.title = D[m.dataset.id].i + ': ' + D[m.dataset.id].t;
-    m.addEventListener('click', function () { mostrar(m.dataset.id); detalle.classList.add('elegido'); });
+    m.addEventListener('click', function () { mostrar(m.dataset.id); if (matchMedia('(max-width: 859px)').matches) detalle.scrollIntoView({ block: 'nearest' }); });
   });
+  // Cada grupo es una sola parada de tabulación; dentro se avanza con las flechas.
+  function flechas(lista) {
+    var fijar = function (x) { lista.forEach(function (n) { n.tabIndex = n === x ? 0 : -1; }); };
+    lista.forEach(function (n) {
+      n.addEventListener('focus', function () { fijar(n); });
+      n.addEventListener('keydown', function (ev) {
+        var v = lista.filter(function (x) { return !x.hidden; }), i = v.indexOf(n);
+        var k = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: v.length - 1 }[ev.key];
+        if (k === undefined) return; ev.preventDefault(); if (v[k]) v[k].focus();
+      });
+    });
+    return fijar;
+  }
+  var grupos = $('.agua').map(function (g) { var l = Array.from(g.querySelectorAll('.m')), f = flechas(l); f(l[0]); return function () { if (!l.some(function (x) { return !x.hidden && x.tabIndex === 0; })) f(l.find(function (x) { return !x.hidden; })); }; });
   $('.ley:not(.lt)').forEach(function (b) {
     b.addEventListener('click', function () {
       var ver = b.getAttribute('aria-pressed') === 'false';
       b.setAttribute('aria-pressed', String(ver));
       $('.m.' + b.dataset.k).forEach(function (m) { m.hidden = !ver; });
+      grupos.forEach(function (g) { g(); });
     });
   });
   // Línea de tiempo: un día a la vez, o todo en una lista.
   var dias = $('button.dia'), jornadas = $('.jornada'), caja = document.getElementById('jornadas'), todo = document.getElementById('todo'), actor = document.getElementById('actor');
   var diaActual = '2026-12-19', lista = false, nada = nodo('p', 'Ese día no hay hechos con estos filtros.', 'nada');
   caja.append(nada);
+  var fijarDia = flechas(dias), avisoDia = document.getElementById('aviso-dia'), volver = document.getElementById('volver'), lineal = matchMedia('(max-width: 999px)');
+  function boton() { return dias.find(function (d) { return d.dataset.dia === diaActual; }); }
+  function anunciar() { avisoDia.textContent = lista ? 'Lista con todos los días' : boton().getAttribute('aria-label'); }
   function pasa(n) { return $('.lt[data-k="' + n.dataset.k + '"]')[0].getAttribute('aria-pressed') === 'true' && (!actor.value || n.dataset.a === actor.value); }
   function pintar() {
     var hay = 0;
@@ -51,17 +69,20 @@
     nada.hidden = hay > 0;
     todo.setAttribute('aria-expanded', String(lista)); todo.textContent = lista ? 'Ver un día a la vez' : 'Ver todo en una lista';
     var k = dias.findIndex(function (d) { return d.dataset.dia === diaActual; });
-    document.getElementById('ant').disabled = lista || k === 0; document.getElementById('sig').disabled = lista || k === dias.length - 1;
+    fijarDia(dias[k]);
+    document.getElementById('ant').setAttribute('aria-disabled', String(lista || k === 0)); document.getElementById('sig').setAttribute('aria-disabled', String(lista || k === dias.length - 1));
   }
   function ir(d) { diaActual = d; lista = false; pintar(); }
   dias.forEach(function (d) { d.addEventListener('click', function () {
     ir(d.dataset.dia);
-    if (matchMedia('(max-width: 859px)').matches) caja.scrollIntoView({ block: 'start' });
+    if (lineal.matches) { caja.scrollIntoView({ block: 'start' }); var h = $('.jornada:not([hidden]) h3')[0]; if (h) h.focus({ preventScroll: true }); } else anunciar();
   }); });
   [['ant', -1], ['sig', 1]].forEach(function (p) { document.getElementById(p[0]).addEventListener('click', function () {
-    ir(dias[dias.findIndex(function (d) { return d.dataset.dia === diaActual; }) + p[1]].dataset.dia);
+    if (this.getAttribute('aria-disabled') === 'true') return;
+    ir(dias[dias.indexOf(boton()) + p[1]].dataset.dia); anunciar();
   }); });
-  todo.addEventListener('click', function () { lista = !lista; pintar(); });
+  todo.addEventListener('click', function () { lista = !lista; pintar(); anunciar(); });
+  volver.addEventListener('click', function () { boton().focus({ preventScroll: true }); boton().scrollIntoView({ block: 'center' }); });
   $('.lt').forEach(function (b) { b.addEventListener('click', function () { b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') === 'false')); pintar(); }); });
   actor.addEventListener('change', pintar);
   function desdeEnlace() {

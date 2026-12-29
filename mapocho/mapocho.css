@@ -39,7 +39,6 @@ i.fa, .fa i { background: #fff; border: 2.5px dashed var(--ambar); border-radius
 .detalle p { margin: 0 0 8px; }
 .detalle h3 { font-size: 20px; line-height: 1.25; margin-bottom: 6px; }
 .detalle .meta, .fuente .meta { font: 400 14px/1.4 var(--mono); color: var(--tinta-2); margin: 0 0 6px; }
-@media (max-width: 859px) { .detalle.elegido { position: sticky; bottom: 0; box-shadow: 0 -1px 0 var(--tinta-2); } }
 .solo-insertado { display: none; }
 
 .dos { display: grid; gap: 40px; }
@@ -122,7 +121,7 @@ button.dia:hover { background: var(--papel); }
 .pie-ev { font-size: 15px !important; }
 .jornada[hidden], .ev[hidden] { display: none; }
 .nada { padding: 16px 0 0; margin: 0; }
-@media (max-width: 859px) {
+@media (max-width: 999px) {
   .linea-t { display: block; }
   .dia.vacio { display: none; }
   button.dia { display: grid; grid-template-columns: 64px 1fr; align-items: center; width: 100%; min-height: 40px; padding: 0; text-align: left; }
@@ -155,3 +154,21 @@ main .mp-fuentes { background: #fff; border-block: 1px solid var(--filete); }
 .mp-fuentes .detalle { background: var(--papel); border: 0; }
 .mp-fuentes .cauces { padding: 0; }
 main .mp-usar { background: #fff; }
+
+.campana { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 28px; }
+.campana b { background: var(--violeta); color: #fff; font-size: clamp(22px, 2.6vw, 30px); font-weight: 900; letter-spacing: -.02em; line-height: 1; padding: 10px 14px 12px; }
+.campana span { font-size: 19px; font-weight: 700; }
+main .mp-cifras { background: #fff; border-top: 1px solid var(--filete); padding: 32px 0 24px; }
+.mp-cifras ul { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 20px 40px; }
+@media (min-width: 800px) { .mp-cifras ul { grid-template-columns: repeat(3, 1fr); } }
+.mp-cifras li b { display: block; font-size: clamp(32px, 4vw, 46px); font-weight: 900; letter-spacing: -.03em; line-height: 1.1; color: var(--violeta); }
+.jornadas .pasos { margin: 12px 0 8px; }
+.pasos [aria-disabled="true"] { opacity: .45; cursor: default; }
+#volver { display: none; }
+@media (max-width: 999px) { #volver { display: inline-flex; } }
+.jornada h3:focus { outline: none; }
+.jornada h3:focus-visible { outline: 3px solid var(--violeta-claro); outline-offset: -3px; }
+.detalle { scroll-margin: 84px 0 16px; }
+.actor { min-width: 0; max-width: 100%; }
+.actor select { width: 100%; }
+.pie, .campana, .actor { overflow-wrap: anywhere; }

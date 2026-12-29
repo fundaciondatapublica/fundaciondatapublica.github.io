@@ -82,7 +82,7 @@ for key, corto, texto, xs in grupos:
     if xs:
         col.append(f'<button type="button" class="dia" data-dia="{key}" aria-pressed="false" aria-label="{e(texto)}: {len(xs)} {"hecho" if len(xs) == 1 else "hechos"}"><span class="pila">{ms}</span><span class="num">{corto}{mes}</span></button>')
         fch = "".join(f"<br><small>{x['id']}: {fecha(x['fecha'])}</small>" for x in xs) if key == "antes" else ""
-        det.append(f'<section class="jornada" data-dia="{key}"><h3>{e(texto[0].upper() + texto[1:])}{fch}</h3><ul>{"".join(evento(x) for x in xs)}</ul></section>')
+        det.append(f'<section class="jornada" data-dia="{key}"><h3 tabindex="-1">{e(texto[0].upper() + texto[1:])}{fch}</h3><ul>{"".join(evento(x) for x in xs)}</ul></section>')
     else:
         col.append(f'<span class="dia vacio"><span class="num">{corto}{mes}</span></span>')
 cont = {k: sum(CT[x["tipo"]] == k for x in LT) for k in CT.values()}
@@ -110,7 +110,7 @@ def parte(a, b):
     return re.sub(r'(href|src)="(assets/|privacidad)', r'\1="/\2', t)
 nav, pie = parte('<nav class="nav"', "</nav>"), parte('<footer class="pie">', "</footer>")
 css = re.search(r"assets/site\.css\?v=\d+", inicio)[0]
-desc = f"Línea de tiempo con {len(LT)} hechos sobre los vertimientos de la mina Los Bronces, de Anglo American, al río Mapocho y {len(F)} fuentes para consultar, citar y reutilizar."
+desc = f"Línea de tiempo con {len(LT)} hechos sobre los vertimientos de la mina Los Bronces, de Anglo American Sur, al río Mapocho y {len(F)} fuentes para consultar, citar y reutilizar."
 ld = {"@context": "https://schema.org", "@type": "Dataset", "name": NOMBRE, "description": desc, "url": URL,
       "inLanguage": "es-CL", "dateModified": corte, "license": "https://creativecommons.org/licenses/by-sa/4.0/deed.es", "isAccessibleForFree": True,
       "version": PUB["version"], "author": [{"@id": "https://fundaciondatapublica.org/#organizacion", "@type": "Organization", "name": "Fundación Data Pública"}] + [dict({"@type": "Person", "familyName": a["apellido"], "givenName": a["nombre"]}, **({"@id": "https://orcid.org/" + a["orcid"]} if a["orcid"] else {})) for a in AUT],
@@ -120,7 +120,9 @@ ld = {"@context": "https://schema.org", "@type": "Dataset", "name": NOMBRE, "des
 insertar = f'<iframe src="{URL}?insertar" title="{NOMBRE}. Fundación Data Pública" width="100%" height="1000" style="border:0" loading="lazy"></iframe>'
 bib = f"@misc{{datapublica_losbronces_{corte[:4]},\n  author = {{{{{{Fundación Data Pública}}}} and {' and '.join(a['apellido'] + ', ' + a['nombre'] for a in AUT)}}},\n  publisher = {{{{Fundación Data Pública}}}},\n  title  = {{{NOMBRE}}},\n  year   = {{{corte[:4]}}},\n  note   = {{Conjunto de datos, versión {PUB['version']}, {dia}}},\n  url    = {{{URL}}}\n}}"
 
-import math
+def fte(i, quien): return f'<a href="{e(next(x["enlace"] for x in LT if x["id"] == i))}" target="_blank" rel="noopener">{quien}<span class="skip"> (se abre en otra pestaña)</span></a>'
+import math, hashlib
+huella = lambda f: hashlib.sha1((S / "mapocho" / f).read_bytes()).hexdigest()[:8]
 def rio():
     # Siete cauces, uno por tema, que se juntan en un río. Adorno: el tramo punteado recuerda lo que falta.
     t = []
@@ -162,7 +164,7 @@ pagina = f'''<!DOCTYPE html>
 <meta name="theme-color" content="#4C1D95">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/{css}">
-<link rel="stylesheet" href="mapocho.css?v={corte.replace("-", "")}">
+<link rel="stylesheet" href="mapocho.css?v={huella("mapocho.css")}">
 <script>if (location.search.indexOf("insertar") > -1) document.documentElement.className = "insertado";</script>
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
 </head>
@@ -171,26 +173,35 @@ pagina = f'''<!DOCTYPE html>
 {nav}
 <main id="contenido">
 <header class="mp-hero">{rio}<div class="wrap">
+<p class="campana"><b>Cuenten la dura</b><span>¿Con qué datos están decidiendo sobre el Mapocho?</span></p>
 <p class="kicker">Vertimientos al río Mapocho · revisado el {dia}</p>
 <h1><span>Los Bronces</span> <span>en el Mapocho:</span> <span>qué pasó y con</span> <span>qué datos se decidió</span></h1>
-<p class="bajada">Una línea de tiempo de los vertimientos de la mina Los Bronces, operada por Anglo American: lo que ocurrió en el río, lo que decidió el Estado y la información que se ha pedido. Cada hecho lleva su fuente.</p>
+<p class="bajada">Una línea de tiempo de los vertimientos de la mina Los Bronces, de Anglo American Sur, controlada por Anglo American. Reúne lo que ocurrió en el río, lo que decidió el Estado y la información que se ha pedido, con la fuente de cada hecho.</p>
 </div></header>
+
+<section class="mp-cifras" aria-label="Tres datos para empezar"><div class="wrap">
+<ul><li><b>{num(max(v for _, v in nuevas))} mg/L</b> de manganeso en una muestra del 19 de diciembre en Los Almendros. La norma de riego es 0,2. {fte("L-034", "DGA y Ministerio de Salud")}</li>
+<li><b>3 cargos</b> formuló la SMA contra la empresa el 17 de diciembre. {fte("L-027", "SMA")}</li>
+<li><b>15 de enero</b> es la fecha hasta la que rige la paralización de la faena. {fte("L-081", "SMA")}</li></ul>
+<p class="nota">Los procedimientos y las causas están en curso: ninguno es una condena.</p>
+</div></section>
 
 <section class="mp-viz" aria-labelledby="t-linea"><div class="wrap">
 <h2 id="t-linea">{len(LT)} hechos, día por día</h2>
 <p class="intro">Elige un día para ver qué pasó. En {sin} de las {ndec} decisiones no encontramos publicados los datos o documentos de respaldo. En otras {par} encontramos solo una parte.</p>
 <div class="controles"><div class="leyenda" role="group" aria-label="Mostrar u ocultar tipos de hechos">{ley_t}</div>
 <label class="actor">Quién actuó<select id="actor"><option value="">Todos</option>{actores}</select></label></div>
-<div class="linea-t" role="group" aria-label="Días">{"".join(col)}</div>
-<div class="pasos"><button type="button" class="btn btn-sec btn-chico" id="ant">← Día anterior</button><button type="button" class="btn btn-sec btn-chico" id="sig">Día siguiente →</button><button type="button" class="btn btn-sec btn-chico" id="todo" aria-expanded="false">Ver todo en una lista</button></div>
-<div class="jornadas" id="jornadas" aria-live="polite">{"".join(det)}</div>
+<div class="linea-t" role="group" aria-label="Días. Usa las flechas para moverte entre ellos">{"".join(col)}</div>
+<div class="jornadas" id="jornadas"><p class="skip" id="aviso-dia" role="status"></p>
+<div class="pasos"><button type="button" class="btn btn-sec btn-chico" id="ant">← Día anterior</button><button type="button" class="btn btn-sec btn-chico" id="sig">Día siguiente →</button><button type="button" class="btn btn-sec btn-chico" id="todo" aria-expanded="false">Ver todo en una lista</button><button type="button" class="btn btn-sec btn-chico" id="volver">↑ Volver a los días</button></div>
+{"".join(det)}</div>
 <p class="solo-insertado">Fuente: <a href="{URL}" target="_blank" rel="noopener">Fundación Data Pública, fundaciondatapublica.org/mapocho</a> · {dia} · CC BY-SA 4.0</p>
 </div></section>
 {extra}
 <section class="mp-mn" aria-labelledby="t-mn"><div class="wrap dos">
-<div><h2 id="t-mn">El 19 de diciembre, el manganeso fue {veces} veces el máximo medido en 30 años</h2>
+<div><h2 id="t-mn">Una muestra del 19 de diciembre marcó {veces} veces el máximo de manganeso en 30 años</h2>
 <p>Es lo que muestran las mediciones de la DGA en Los Almendros, un punto del Mapocho en Lo Barnechea. Entre {a0} y {a1} se tomaron ahí {len(antes)} muestras.</p>
-<p class="nota">Son datos preliminares de manganeso total, publicados por el <a href="https://repositoriodeis.minsal.cl/Publicaciones/vigilancia_calidad_de_aguas.html" target="_blank" rel="noopener">Ministerio de Salud y la DGA</a>. El valor habitual es la mediana. La última medición publicada en este punto es del {fecha(nuevas[-1][0])}. <a href="manganeso.csv" download>Descargar la serie</a>.</p></div>
+<p class="nota">Una muestra no muestra necesariamente el máximo del día. Son datos preliminares de manganeso total, publicados por el <a href="https://repositoriodeis.minsal.cl/Publicaciones/vigilancia_calidad_de_aguas.html" target="_blank" rel="noopener">Ministerio de Salud y la DGA</a>. El valor habitual es la mediana. La última medición publicada en este punto es del {fecha(nuevas[-1][0])}. <a href="manganeso.csv" download>Descargar la serie</a>.</p></div>
 <figure class="barras mn"><figcaption><b>Manganeso en Los Almendros</b><br>En miligramos por litro</figcaption>
 <p class="grupo">Antes, entre {a0} y {a1}</p>{mn_ref}<p class="grupo">Desde el primer rebalse</p>{mn_nue}</figure>
 </div></section>
@@ -241,7 +252,7 @@ pagina = f'''<!DOCTYPE html>
 {pie}
 <div class="skip" id="aviso" role="status"></div>
 <script type="application/json" id="datos">{json.dumps(datos, ensure_ascii=False).replace("</", "<\\/")}</script>
-<script src="mapocho.js?v={corte.replace("-", "")}"></script>
+<script src="mapocho.js?v={huella("mapocho.js")}"></script>
 </body>
 </html>
 '''
