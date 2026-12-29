@@ -109,11 +109,21 @@
   // Línea por etapas: avanza de hito en hito. Solo se mueve sola si la persona lo pide.
   var hist = document.getElementById('historia'), hitos = $('.hito'), repro = document.getElementById('repro'), avisoH = document.getElementById('aviso-hist'), en = -1, reloj = 0;
   var quieto = matchMedia('(prefers-reduced-motion: reduce)');
+  var cursor = document.getElementById('cursor'), destacado = document.getElementById('destacado');
+  function pintarHito() {
+    var h = hitos[en], a = h.querySelector('a'), txt = nodo('div');
+    destacado.hidden = false; destacado.textContent = ''; destacado.className = 'destacado ' + h.closest('.etapa').classList[1];
+    txt.append(nodo('p', h.dataset.e + ' · ' + h.querySelector('.meta').textContent, 'meta'), nodo('h3', h.querySelector('h4').textContent));
+    if (h.dataset.d) txt.append(nodo('p', h.dataset.d));
+    if (a) { var b = nodo('a', 'Ver todo lo que pasó ese día'); b.href = a.getAttribute('href'); txt.append(b); }
+    destacado.append(h.querySelector('.f').cloneNode(true), txt);
+    cursor.value = en; cursor.setAttribute('aria-valuetext', h.querySelector('.f').textContent + ': ' + h.querySelector('h4').textContent);
+  }
   function hito(i) {
-    en = Math.max(0, Math.min(hitos.length - 1, i));
+    en = Math.max(0, Math.min(hitos.length - 1, i)); pintarHito();
     hitos.forEach(function (h, k) { h.classList.toggle('actual', k === en); h.classList.toggle('luego', !!reloj && k > en); });
     var h = hitos[en], modo = quieto.matches ? 'auto' : 'smooth';
-    if (hist.scrollWidth > hist.clientWidth) hist.scrollTo({ left: h.offsetLeft - (hist.clientWidth - h.offsetWidth) / 2, behavior: modo });
+    if (matchMedia('(min-width: 860px)').matches) hist.scrollTo({ left: h.offsetLeft - (hist.clientWidth - h.offsetWidth) / 2, behavior: modo });
     else h.scrollIntoView({ block: 'center', behavior: modo });
     if (!reloj) avisoH.textContent = h.querySelector('.f').textContent + ': ' + h.querySelector('h4').textContent;
   }
@@ -121,8 +131,11 @@
   repro.addEventListener('click', function () {
     if (reloj) return parar();
     reloj = setInterval(function () { if (en >= hitos.length - 1) parar(); else hito(en + 1); }, 2600);
-    repro.textContent = '❚❚ Detener'; hito(en >= hitos.length - 1 ? 0 : en + 1);
+    repro.textContent = '❚❚ Detener'; hito(en >= hitos.length - 1 ? 0 : en);
   });
+  cursor.addEventListener('input', function () { parar(); hito(+cursor.value); });
+  hitos.forEach(function (h, k) { h.addEventListener('click', function (ev) { if (!ev.target.closest('a')) { parar(); hito(k); } }); });
+  en = 0; hitos[0].classList.add('actual'); pintarHito();
   document.getElementById('h-ant').addEventListener('click', function () { parar(); hito(en - 1); });
   document.getElementById('h-sig').addEventListener('click', function () { parar(); hito(en + 1); });
   filtrar(); pintar(); desdeEnlace(); addEventListener('hashchange', desdeEnlace);

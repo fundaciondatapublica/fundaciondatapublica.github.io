@@ -148,13 +148,30 @@ ETAPAS = [("Así empezó", ["L-003", "L-005", "L-007"]), ("Primeras medidas y ca
 PROX = [("2027-01-15", "Termina la paralización, salvo que se renueve"), ("2027-01-20", "Vence el plazo de la empresa para responder a los cargos")]
 XL = {x["id"]: x for x in LT}
 def dia_mes(f): return f'<b class="f"><span>{int(f[8:])}</span> {MES[int(f[5:7])-1][:3]}</b>'
+COL, ALTO, ANCHO_RIO = 142, 104, 52
+cota = lambda x: ALTO / 2 + 18 * math.sin(x / 230 + .6)   # el curso del río
+COLORES = ["#0E6E86", "#6D28D9", "#8A4A00", "#1E1B14", "#4C1D95"]
+def cauce_(x0, x1, dy=0): return "M" + " L".join(f"{x:.0f} {cota(x) + dy:.1f}" for x in [x0 + (x1 - x0) * i / 40 for i in range(41)])
+def dibujo(tramos, n):
+    # tramos: (etapa, primera columna, hitos pasados, hitos futuros)
+    s, w = "", COL * n + 40
+    for k, c, pas, fut in tramos:
+        a = COL * (c - 1); b = a + COL * pas; fin = b + COL * fut + 40
+        s += f'<path d="{cauce_(a - (1 if k else 0), b + (24 if fut else 0))}" stroke="{COLORES[k]}" stroke-width="{ANCHO_RIO}"/>'
+        if fut: s += "".join(f'<path d="{cauce_(b + 24, fin, d)}" stroke="{COLORES[k]}" stroke-width="3" stroke-dasharray="9 8"/>' for d in (-24, 24))
+        s += f'<path id="rio-{k}" d="{cauce_(a + 24, b + COL * fut, 6)}" stroke="none"/><text fill="#fff" font-size="18" font-weight="800"><textPath href="#rio-{k}">{e(ETAPAS[k][0])}</textPath></text>'
+        for i in range(pas + fut):
+            x = COL * (c - 1 + i) + 1.5; arr = (c + i) % 2
+            y = cota(x) + (-1 if arr else 1) * ANCHO_RIO / 2
+            s += f'<path d="M{x} {0 if arr else ALTO} V{y:.1f}" stroke="{COLORES[k]}" stroke-width="3"/><circle cx="{x + (8 if x < 9 else 0)}" cy="{y:.1f}" r="8" fill="#F6F3EC" stroke="{COLORES[k]}" stroke-width="4"/>'
+    return f'<svg class="curso" viewBox="0 0 {w} {ALTO}" width="{w}" height="{ALTO}" aria-hidden="true" fill="none">{s}</svg>'
 def historia():
-    s, n = [], 1
+    s, n, tramos = [], 1, []
     for ne, (nombre, ids) in enumerate(ETAPAS):
         li = [(XL[i]["fecha"], CT[XL[i]["tipo"]], XL[i]["tipo"], XL[i]["titulo"], i) for i in ids] + ([(f, "prox", "Próxima fecha", x, "") for f, x in PROX] if ne == len(ETAPAS) - 1 else [])
-        it = "".join(f'<li class="hito {"arr" if (n + k) % 2 else "aba"} {c}" style="--c:{n + k}">{dia_mes(f)}<p class="meta">{e(tp)}</p><h4>{e(ti)}</h4>' + (f'<a href="#{i}">Ver ese día<span class="skip">: {e(ti)}</span></a>' if i else "") + "</li>" for k, (f, c, tp, ti, i) in enumerate(li))
-        s.append(f'<div class="etapa e{ne}"><h3 style="--c:{n};--n:{len(li)}">{e(nombre)}</h3><ol role="list">{it}</ol></div>'); n += len(li)
-    return f'<div class="historia" id="historia" style="--total:{n}" role="region" aria-label="Línea de tiempo por etapas" tabindex="0">{"".join(s)}</div>'
+        it = "".join(f'<li class="hito {"arr" if (n + k) % 2 else "aba"} {c}" style="--c:{n + k}" data-d="{e(XL[i]["detalle"] if i else "")}" data-e="{e(nombre)}">{dia_mes(f)}<p class="meta">{e(tp)}</p><h4>{e(ti)}</h4>' + (f'<a href="#{i}">Ver ese día<span class="skip">: {e(ti)}</span></a>' if i else "") + "</li>" for k, (f, c, tp, ti, i) in enumerate(li))
+        s.append(f'<div class="etapa e{ne}"><h3 style="--c:{n};--n:{len(li)}">{e(nombre)}</h3><ol role="list">{it}</ol></div>'); tramos.append((ne, n, len(ids), len(li) - len(ids))); n += len(li)
+    return f'<div class="historia" id="historia" style="--total:{n}" role="region" aria-label="Línea de tiempo por etapas" tabindex="0">{dibujo(tramos, n - 1)}{"".join(s)}</div>'
 
 pagina = f'''<!DOCTYPE html>
 <html lang="es-CL">
@@ -205,6 +222,8 @@ pagina = f'''<!DOCTYPE html>
 <p class="intro">Estamos siguiendo el caso. Estos son sus momentos principales hasta el {dia}.</p>
 <div class="mandos"><button type="button" class="btn btn-chico" id="repro">▶ Recorrer la historia</button><button type="button" class="btn btn-sec btn-chico" id="h-ant">← Anterior</button><button type="button" class="btn btn-sec btn-chico" id="h-sig">Siguiente →</button></div></div>
 {historia()}
+<div class="wrap"><label class="cursor">Avanza por la historia<input type="range" id="cursor" min="0" max="{sum(len(i) for _, i in ETAPAS) + len(PROX) - 1}" value="0"></label>
+<div class="destacado" id="destacado" hidden></div></div>
 <p class="skip" id="aviso-hist" role="status"></p>
 <div class="wrap"><p class="nota">¿Viste algo en el río? Puedes reportarlo en el <a href="https://ocdmapocho.cl/" target="_blank" rel="noopener">Observatorio Ciudadano Río Mapocho<span class="skip"> (se abre en otra pestaña)</span></a>, una iniciativa independiente de otras organizaciones.</p></div>
 </section>
