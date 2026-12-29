@@ -47,7 +47,7 @@ for t, nombre in TEMAS:
 lista = "\n".join(
     f'<li id="{x["id"]}" class="fuente" data-k="{CL[x["tipo"]]}" data-t="{e(x["tema"])}"><p class="meta">{x["id"]} · {e(dict(TEMAS)[x["tema"]])} · {e(x["tipo"])}</p>'
     f'<h3><a href="{e(x["enlace"])}" target="_blank" rel="noopener">{e(x["titulo"])}<span class="skip"> (se abre en otra pestaña)</span></a></h3><p>{e(x["institucion"])}, {fecha(x["fecha"])}.{" " + e(x["nota"]).rstrip(".") + "." if x["nota"] else ""}'
-    f'{" <b>El enlace no respondía al " + dia + ".</b>" if "404" in x["estado_enlace"] else ""}</p><button type="button" class="copiar" data-cita="{x["id"]}">Copiar referencia<span class="skip"> de {x["id"]}</span></button></li>' for x in F)
+    f'{" <b>El enlace no respondía al " + dia + ".</b>" if "404" in x["estado_enlace"] else ""}</p></li>' for x in F)
 URLF = {x["id"]: x["enlace"] for x in F}
 def con_fuentes(t):  # convierte «LB-063» en un enlace a esa fuente
     return re.sub(r"LB-\d{3}", lambda m: f'<a href="{e(URLF[m[0]])}" target="_blank" rel="noopener">{m[0]}<span class="skip"> (se abre en otra pestaña)</span></a>', e(t))
@@ -142,6 +142,20 @@ rio = rio()
 # Sección opcional: con un segundo argumento se genera solo una vista previa local, sin tocar la página publicada.
 extra = pathlib.Path(sys.argv[2]).read_text(encoding="utf-8") if len(sys.argv) > 2 else ""
 
+# Línea de tiempo por etapas: los hitos se eligen aquí; título, fecha y tipo salen de la tabla.
+ETAPAS = [("Así empezó", ["L-003", "L-005", "L-007"]), ("Primeras medidas y cargos", ["L-008", "L-015", "L-027"]), ("El 19 de diciembre", ["L-034", "L-036", "L-037"]),
+          ("Llega a la justicia y al Congreso", ["L-058", "L-064", "L-065", "L-068", "L-069"]), ("Cómo sigue", ["L-077", "L-081"])]
+PROX = [("2027-01-15", "Termina la paralización, salvo que se renueve"), ("2027-01-20", "Vence el plazo de la empresa para responder a los cargos")]
+XL = {x["id"]: x for x in LT}
+def dia_mes(f): return f'<b class="f"><span>{int(f[8:])}</span> {MES[int(f[5:7])-1][:3]}</b>'
+def historia():
+    s, n = [], 1
+    for ne, (nombre, ids) in enumerate(ETAPAS):
+        li = [(XL[i]["fecha"], CT[XL[i]["tipo"]], XL[i]["tipo"], XL[i]["titulo"], i) for i in ids] + ([(f, "prox", "Próxima fecha", x, "") for f, x in PROX] if ne == len(ETAPAS) - 1 else [])
+        it = "".join(f'<li class="hito {"arr" if (n + k) % 2 else "aba"} {c}" style="--c:{n + k}">{dia_mes(f)}<p class="meta">{e(tp)}</p><h4>{e(ti)}</h4>' + (f'<a href="#{i}">Ver ese día<span class="skip">: {e(ti)}</span></a>' if i else "") + "</li>" for k, (f, c, tp, ti, i) in enumerate(li))
+        s.append(f'<div class="etapa e{ne}"><h3 style="--c:{n};--n:{len(li)}">{e(nombre)}</h3><ol role="list">{it}</ol></div>'); n += len(li)
+    return f'<div class="historia" id="historia" style="--total:{n}" role="region" aria-label="Línea de tiempo por etapas" tabindex="0">{"".join(s)}</div>'
+
 pagina = f'''<!DOCTYPE html>
 <html lang="es-CL">
 <head>
@@ -176,7 +190,7 @@ pagina = f'''<!DOCTYPE html>
 <p class="campana"><b>Cuenten la dura</b><span>¿Con qué datos están decidiendo sobre el Mapocho?</span></p>
 <p class="kicker">Vertimientos al río Mapocho · revisado el {dia}</p>
 <h1><span>Los Bronces</span> <span>en el Mapocho:</span> <span>qué pasó y con</span> <span>qué datos se decidió</span></h1>
-<p class="bajada">Una línea de tiempo de los vertimientos de la mina Los Bronces, de Anglo American Sur, controlada por Anglo American. Reúne lo que ocurrió en el río, lo que decidió el Estado y la información que se ha pedido, con la fuente de cada hecho.</p>
+<p class="bajada">Seguimos los vertimientos de la mina Los Bronces, de Anglo American Sur, controlada por Anglo American: lo que ocurre en el río, lo que decide el Estado y cómo responde a quienes piden información.</p>
 </div></header>
 
 <section class="mp-cifras" aria-label="Tres datos para empezar"><div class="wrap">
@@ -186,9 +200,18 @@ pagina = f'''<!DOCTYPE html>
 <p class="nota">Los procedimientos y las causas están en curso: ninguno es una condena.</p>
 </div></section>
 
+<section class="mp-hist" aria-labelledby="t-hist"><div class="wrap">
+<h2 id="t-hist">Cómo empezó y cómo sigue esta historia</h2>
+<p class="intro">Estamos siguiendo el caso. Estos son sus momentos principales hasta el {dia}.</p>
+<div class="mandos"><button type="button" class="btn btn-chico" id="repro">▶ Recorrer la historia</button><button type="button" class="btn btn-sec btn-chico" id="h-ant">← Anterior</button><button type="button" class="btn btn-sec btn-chico" id="h-sig">Siguiente →</button></div></div>
+{historia()}
+<p class="skip" id="aviso-hist" role="status"></p>
+<div class="wrap"><p class="nota">¿Viste algo en el río? Puedes reportarlo en el <a href="https://ocdmapocho.cl/" target="_blank" rel="noopener">Observatorio Ciudadano Río Mapocho<span class="skip"> (se abre en otra pestaña)</span></a>, una iniciativa independiente de otras organizaciones.</p></div>
+</section>
+
 <section class="mp-viz" aria-labelledby="t-linea"><div class="wrap">
-<h2 id="t-linea">{len(LT)} hechos, día por día</h2>
-<p class="intro">Elige un día para ver qué pasó. En {sin} de las {ndec} decisiones no encontramos publicados los datos o documentos de respaldo. En otras {par} encontramos solo una parte.</p>
+<h2 id="t-linea">Explora cada día</h2>
+<p class="intro">Aquí están los {len(LT)} hechos registrados hasta ahora. En {sin} de las {ndec} decisiones no encontramos publicados los datos o documentos de respaldo. En otras {par} encontramos solo una parte.</p>
 <div class="controles"><div class="leyenda" role="group" aria-label="Mostrar u ocultar tipos de hechos">{ley_t}</div>
 <label class="actor">Quién actuó<select id="actor"><option value="">Todos</option>{actores}</select></label></div>
 <div class="linea-t" role="group" aria-label="Días. Usa las flechas para moverte entre ellos">{"".join(col)}</div>
@@ -231,22 +254,20 @@ pagina = f'''<!DOCTYPE html>
 <p class="norma">La línea marca la norma de riego: 0,20 para ambos.</p></figure>
 </div></section>
 
-<section class="mp-usar" id="usar" aria-labelledby="t-usar"><div class="wrap">
-<h2 id="t-usar">Úsalo y cítanos</h2>
-<p class="intro">Prensa, clases, tesis, oficios, causas o redes: puedes usarlo sin pedir permiso. Solo cítanos y comparte con la <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">misma licencia, CC BY-SA 4.0</a>. Los documentos enlazados conservan la suya.</p>
-<div class="usos">
-<div><h3>Citar</h3><pre id="c-cita" tabindex="0">{e(CITA)}</pre><button type="button" class="btn btn-chico" data-copiar="c-cita">Copiar cita</button></div>
-<div><h3>Insertar en tu sitio</h3><pre id="c-ins" tabindex="0">{e(insertar)}</pre><button type="button" class="btn btn-chico" data-copiar="c-ins">Copiar código</button></div>
-<div><h3>Descargar</h3><ul><li><a href="linea.csv" download>Línea de tiempo, en CSV</a></li><li><a href="fuentes.csv" download>Fuentes, en CSV</a></li><li><a href="https://github.com/fundaciondatapublica/los-bronces" target="_blank" rel="noopener">Repositorio en GitHub</a></li></ul></div>
-<div><h3>BibTeX</h3><pre id="c-bib" tabindex="0">{e(bib)}</pre><button type="button" class="btn btn-chico" data-copiar="c-bib">Copiar BibTeX</button></div>
-</div></div></section>
-
 <section class="mp-metodo" id="metodo" aria-labelledby="t-met"><div class="wrap">
 <h2 id="t-met">Cómo lo hicimos</h2>
 <div class="intro"><p>Cada hecho enlaza a un documento oficial o a una nota de prensa, y dice cuál de los dos es. Las citas son textuales. Solo incluimos dichos de personas que ejercen un cargo público, de cualquier sector. Cuando las fuentes se contradicen, lo decimos.</p>
 <p>Que dos hechos aparezcan juntos no significa que uno cause el otro. Los procedimientos y las causas están en curso: ninguno es una condena. «No encontramos» quiere decir solo eso, porque un documento puede existir y no estar a la vista.</p></div>
 <details><summary>Ver los {len(B)} datos que buscamos y no encontramos</summary><ul class="faltan">{faltan}</ul></details>
 <p class="nota">¿Viste un error, tienes uno de esos datos o falta un hecho? <a href="mailto:fundaciondatapublica@proton.me?subject=Los%20Bronces%3A%20correcci%C3%B3n">Escríbenos</a> y lo revisamos.</p>
+</div></section>
+<section class="mp-usar" id="usar" aria-labelledby="t-usar"><div class="wrap">
+<h2 id="t-usar">Usa estos datos</h2>
+<p class="intro">Son abiertos, con <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">licencia CC BY-SA 4.0</a>: <a href="linea.csv" download>hechos</a> y <a href="fuentes.csv" download>fuentes</a> en CSV, o todo en <a href="https://github.com/fundaciondatapublica/los-bronces" target="_blank" rel="noopener">GitHub</a>.</p>
+<details><summary>Cómo citar o insertar en tu sitio</summary><div class="usos">
+<div><h3>Cita</h3><pre id="c-cita" tabindex="0">{e(CITA)}</pre><button type="button" class="btn btn-sec btn-chico" data-copiar="c-cita">Copiar cita</button> <button type="button" class="btn btn-sec btn-chico" data-copiar="c-bib">Copiar BibTeX</button><pre id="c-bib" hidden>{e(bib)}</pre></div>
+<div><h3>Insertar</h3><pre id="c-ins" tabindex="0">{e(insertar)}</pre><button type="button" class="btn btn-sec btn-chico" data-copiar="c-ins">Copiar código</button></div>
+</div></details>
 </div></section>
 </main>
 {pie}

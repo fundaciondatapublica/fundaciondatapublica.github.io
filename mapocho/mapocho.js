@@ -1,13 +1,9 @@
 // Sin dependencias y sin rastreo.
 (function () {
   var D = JSON.parse(document.getElementById('datos').textContent), $ = function (s) { return Array.from(document.querySelectorAll(s)); };
-  var marcas = $('.m'), detalle = document.getElementById('detalle'), base = 'https://fundaciondatapublica.org/mapocho/';
+  var marcas = $('.m'), detalle = document.getElementById('detalle');
   function nodo(tag, texto, clase) { var n = document.createElement(tag); if (texto) n.textContent = texto; if (clase) n.className = clase; return n; }
   function enlace(texto, url) { var a = nodo('a', texto); a.href = url; a.target = '_blank'; a.rel = 'noopener'; return a; }
-  function referencia(id) {
-    var d = D[id];
-    return d.i + ' (' + d.f + '). ' + d.t + '. ' + d.u + ' — En: Fundación Data Pública, Los Bronces en el Mapocho: qué pasó y con qué datos se decidió, ' + id + '. ' + base + '#' + id;
-  }
   function mostrar(id) {
     var d = D[id], p = nodo('p');
     marcas.forEach(function (m) { m.setAttribute('aria-pressed', String(m.dataset.id === id)); });
@@ -110,6 +106,24 @@
       .then(function () { document.getElementById('aviso').textContent = b.textContent; setTimeout(function () { b.innerHTML = antes; document.getElementById('aviso').textContent = ''; }, 2000); });
   }
   $('[data-copiar]').forEach(function (b) { b.addEventListener('click', function () { copiar(b, document.getElementById(b.dataset.copiar).textContent); }); });
-  $('[data-cita]').forEach(function (b) { b.addEventListener('click', function () { copiar(b, referencia(b.dataset.cita)); }); });
+  // Línea por etapas: avanza de hito en hito. Solo se mueve sola si la persona lo pide.
+  var hist = document.getElementById('historia'), hitos = $('.hito'), repro = document.getElementById('repro'), avisoH = document.getElementById('aviso-hist'), en = -1, reloj = 0;
+  var quieto = matchMedia('(prefers-reduced-motion: reduce)');
+  function hito(i) {
+    en = Math.max(0, Math.min(hitos.length - 1, i));
+    hitos.forEach(function (h, k) { h.classList.toggle('actual', k === en); h.classList.toggle('luego', !!reloj && k > en); });
+    var h = hitos[en], modo = quieto.matches ? 'auto' : 'smooth';
+    if (hist.scrollWidth > hist.clientWidth) hist.scrollTo({ left: h.offsetLeft - (hist.clientWidth - h.offsetWidth) / 2, behavior: modo });
+    else h.scrollIntoView({ block: 'center', behavior: modo });
+    if (!reloj) avisoH.textContent = h.querySelector('.f').textContent + ': ' + h.querySelector('h4').textContent;
+  }
+  function parar() { clearInterval(reloj); reloj = 0; repro.textContent = '▶ Recorrer la historia'; hitos.forEach(function (h) { h.classList.remove('luego'); }); }
+  repro.addEventListener('click', function () {
+    if (reloj) return parar();
+    reloj = setInterval(function () { if (en >= hitos.length - 1) parar(); else hito(en + 1); }, 2600);
+    repro.textContent = '❚❚ Detener'; hito(en >= hitos.length - 1 ? 0 : en + 1);
+  });
+  document.getElementById('h-ant').addEventListener('click', function () { parar(); hito(en - 1); });
+  document.getElementById('h-sig').addEventListener('click', function () { parar(); hito(en + 1); });
   filtrar(); pintar(); desdeEnlace(); addEventListener('hashchange', desdeEnlace);
 })();
