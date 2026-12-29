@@ -220,10 +220,11 @@ pagina = f'''<!DOCTYPE html>
 <section class="mp-hist" aria-labelledby="t-hist"><div class="wrap">
 <h2 id="t-hist">Cómo empezó y cómo sigue esta historia</h2>
 <p class="intro">Estamos siguiendo el caso. Estos son sus momentos principales hasta el {dia}.</p>
-<div class="mandos"><button type="button" class="btn btn-chico" id="repro">▶ Recorrer la historia</button><button type="button" class="btn btn-sec btn-chico" id="h-ant">← Anterior</button><button type="button" class="btn btn-sec btn-chico" id="h-sig">Siguiente →</button></div></div>
-{historia()}
+</div>
+<div class="recorrido"><div class="barra-h"><div class="wrap"><div class="mandos"><button type="button" class="btn btn-chico" id="repro">▶ Recorrer la historia</button><button type="button" class="btn btn-sec btn-chico" id="h-ant">← Anterior</button><button type="button" class="btn btn-sec btn-chico" id="h-sig">Siguiente →</button></div></div></div>
 <div class="wrap"><label class="cursor">Avanza por la historia<input type="range" id="cursor" min="0" max="{sum(len(i) for _, i in ETAPAS) + len(PROX) - 1}" value="0"></label>
 <div class="destacado" id="destacado" hidden></div></div>
+{historia()}</div>
 <p class="skip" id="aviso-hist" role="status"></p>
 <div class="wrap"><p class="nota">¿Viste algo en el río? Puedes reportarlo en el <a href="https://ocdmapocho.cl/" target="_blank" rel="noopener">Observatorio Ciudadano Río Mapocho<span class="skip"> (se abre en otra pestaña)</span></a>, una iniciativa independiente de otras organizaciones.</p></div>
 </section>
