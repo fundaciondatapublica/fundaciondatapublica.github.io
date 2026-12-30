@@ -118,7 +118,7 @@ ld = {"@context": "https://schema.org", "@type": "Dataset", "name": NOMBRE, "des
       "keywords": ["río Mapocho", "Los Bronces", "Anglo American", "calidad del agua", "transparencia", "datos abiertos"], "spatialCoverage": "Cuenca del río Mapocho, Región Metropolitana, Chile",
       "citation": CITA, "distribution": [{"@type": "DataDownload", "encodingFormat": "text/csv", "contentUrl": URL + a} for a in ("linea.csv", "fuentes.csv", "faltan.csv")]}
 insertar = f'<iframe src="{URL}?insertar" title="{NOMBRE}. Fundación Data Pública" width="100%" height="1000" style="border:0" loading="lazy"></iframe>'
-bib = f"@misc{{datapublica_losbronces_{corte[:4]},\n  author = {{{{{{Fundación Data Pública}}}} and {' and '.join(a['apellido'] + ', ' + a['nombre'] for a in AUT)}}},\n  publisher = {{{{Fundación Data Pública}}}},\n  title  = {{{NOMBRE}}},\n  year   = {{{corte[:4]}}},\n  note   = {{Conjunto de datos, versión {PUB['version']}, {dia}}},\n  url    = {{{URL}}}\n}}"
+bib = f"@misc{{datapublica_losbronces_{corte[:4]},\n  author = {{{{{{Fundación Data Pública}}}} and {' and '.join(a['apellido'] + ', ' + a['nombre'] for a in AUT)}}},\n  publisher = {{{{Fundación Data Pública}}}},\n  title  = {{{NOMBRE}}},\n  year   = {{{corte[:4]}}},\n  note   = {{Conjunto de datos, versión {PUB['version']}, {fecha(PUB['fecha'])}}},\n  url    = {{{URL}}}\n}}"
 
 def fte(i, quien): return f'<a href="{e(next(x["enlace"] for x in LT if x["id"] == i))}" target="_blank" rel="noopener">{quien}<span class="skip"> (se abre en otra pestaña)</span></a>'
 import math, hashlib
