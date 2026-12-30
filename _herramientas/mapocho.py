@@ -133,7 +133,7 @@ ld = {"@context": "https://schema.org", "@type": "Dataset", "name": NOMBRE, "des
       "version": PUB["version"], "author": [{"@id": "https://fundaciondatapublica.org/#organizacion", "@type": "Organization", "name": "Fundación Data Pública"}] + [dict({"@type": "Person", "familyName": a["apellido"], "givenName": a["nombre"]}, **({"@id": "https://orcid.org/" + a["orcid"]} if a["orcid"] else {})) for a in AUT],
       **({"identifier": "https://doi.org/" + PUB["doi"]} if PUB["doi"] else {}), "publisher": {"@id": "https://fundaciondatapublica.org/#organizacion", "@type": "Organization", "name": "Fundación Data Pública", "url": "https://fundaciondatapublica.org/"},
       "keywords": ["río Mapocho", "Los Bronces", "Anglo American", "calidad del agua", "transparencia", "datos abiertos"], "spatialCoverage": "Cuenca del río Mapocho, Región Metropolitana, Chile",
-      "citation": CITA, "distribution": [{"@type": "DataDownload", "encodingFormat": "text/csv", "contentUrl": URL + a} for a in ("linea.csv", "fuentes.csv", "faltan.csv", "manganeso.csv", "manganeso-dga.csv")]}
+      "citation": CITA, "distribution": [{"@type": "DataDownload", "encodingFormat": "text/csv", "contentUrl": URL + a} for a in ("linea.csv", "fuentes.csv", "tramites.csv", "obligaciones.csv", "faltan.csv", "manganeso.csv", "manganeso-dga.csv")]}
 insertar = f'<iframe src="{URL}?insertar" title="{NOMBRE}. Fundación Data Pública" width="100%" height="1000" style="border:0" loading="lazy"></iframe>'
 bib = f"@misc{{datapublica_losbronces_{corte[:4]},\n  author = {{{{{{Fundación Data Pública}}}} and {' and '.join(a['apellido'] + ', ' + a['nombre'] for a in AUT)}}},\n  publisher = {{{{Fundación Data Pública}}}},\n  title  = {{{NOMBRE}}},\n  year   = {{{corte[:4]}}},\n  note   = {{Conjunto de datos, versión {PUB['version']}, {fecha(PUB['fecha'])}}},\n  url    = {{{URL}}}\n}}"
 
@@ -189,6 +189,52 @@ def historia():
         it = "".join(f'<li class="hito {"arr" if (n + k) % 2 else "aba"} {c}" style="--c:{n + k}" data-d="{e(XL[i]["detalle"] if i else "")}" data-e="{e(nombre)}">{dia_mes(f)}<p class="meta">{e(tp)}</p><h4>{e(ti)}</h4>' + (f'<a href="#{i}">Ver ese día<span class="skip">: {e(ti)}</span></a>' if i else "") + "</li>" for k, (f, c, tp, ti, i) in enumerate(li))
         s.append(f'<div class="etapa e{ne}"><h3 style="--c:{n};--n:{len(li)}">{e(nombre)}</h3><ol role="list">{it}</ol></div>'); tramos.append((ne, n, len(ids), len(li) - len(ids))); n += len(li)
     return f'<div class="historia" id="historia" style="--total:{n}" role="region" aria-label="Línea de tiempo por etapas" tabindex="0">{dibujo(tramos, n - 1)}{"".join(s)}</div>'
+
+# Esquema del modelo de datos: cinco tablas unidas, contadas con casos reales. Los textos de cada caso salen de las tablas.
+OB = tabla("modelo/obligaciones.csv")
+CASOS = [("L-081", "La paralización de la mina"), ("L-069", "Las medidas del Tribunal"), ("L-038", "La emergencia agrícola")]
+def esquema():
+    ids = lambda t: [i for i in t.split("; ") if i]
+    fuera = lambda u, t: f'<a href="{e(u)}" target="_blank" rel="noopener">{e(t)}{OT}</a>'
+    punto = lambda t: t.rstrip(".") + "."
+    XF = {x["id"]: x for x in F}
+    def plazo(o):
+        v = f'vence el {fecha(o["vence"])}' + (", según nuestro cálculo" if o["calculo_propio"] == "Sí" else "") if o["vence"] else ""
+        return "Plazo: " + (o["plazo"][0].lower() + o["plazo"][1:]) + (f" ({v})" if v and o["calculo_propio"] == "Sí" else "")
+    # clave, nombre, unión con la pieza anterior, qué guarda, para qué sirve, cómo se une, descarga
+    P = [("fuente", "Fuente", "", "Cada documento, base de datos o nota que consultamos, con su enlace.", "Comprobar un hecho por tu cuenta.", "Su código (LB) aparece en la columna «fuente» de los hechos.", ("fuentes.csv", f"las {len(F)} fuentes")),
+         ("hecho", "Hecho", "respalda un", "Algo que pasó, se decidió, se pidió o se dijo, con su fecha.", "Armar una cronología, o buscar por fecha, comuna o institución.", "Las columnas «fuente» y «tramite» lo unen con las otras tablas.", ("linea.csv", f"los {len(LT)} hechos")),
+         ("tramite", "Trámite", "es parte de un", "Cada investigación, causa o medida: quién la lleva y en qué va.", "Saber qué sigue abierto y cuál es el próximo paso.", "Su código (T) aparece en los hechos, en las órdenes y en lo que falta.", ("tramites.csv", f"los {len(TR)} trámites")),
+         ("orden", "Orden a la empresa", "puede dejar una", "Lo que una autoridad le ordenó hacer a la empresa y su plazo.", "Seguir los plazos y preguntar si se cumplió. Que un plazo venza no significa que se incumplió.", "La columna «tramite» dice de dónde viene cada orden.", ("obligaciones.csv", f"las {len(OB)} órdenes")),
+         ("falta", "Lo que falta", "y deja ver", "Documentos y datos que buscamos y no encontramos, o que encontramos en parte.", "Pedir ese dato por la Ley de Transparencia al organismo que podría tenerlo.", "La columna «tramite» lo une con su trámite, cuando corresponde a uno.", ("faltan.csv", "la lista completa"))]
+    s = ""
+    for n_, (i, _) in enumerate(CASOS):
+        x = XL[i]; ts = ids(x["tramite"])
+        fs = [XF[k] for k in ids(x["fuente"])]; os_ = [o for o in OB if o["tramite"] in ts]; bs = [b for b in B if b["tramite"] in ts]
+        filas_ = {"fuente": [(f["titulo"], fuera(f["enlace"], f["titulo"]) + f'. {e(f["institucion"])}. <span class="cod">{f["id"]}</span>') for f in fs],
+                  "hecho": [(x["titulo"], f'<a href="#{i}">{e(x["titulo"])}</a>. {fecha(x["fecha"])}. <span class="cod">{i}</span>')],
+                  "tramite": [(TR[t]["tramite"], fuera(TR[t]["enlace"], TR[t]["tramite"]) + f'. Estado: {e(TR[t]["estado"][0].lower() + TR[t]["estado"][1:])}. Lo lleva: {e(largo(TR[t]["organismo"]))}. <span class="cod">{t}</span>') for t in ts],
+                  "orden": [(o["que_debe_hacer_la_empresa"], f'{fuera(o["enlace"], o["que_debe_hacer_la_empresa"])}. {e(punto(plazo(o)))} <span class="cod">{o["id"]}</span>') for o in os_],
+                  "falta": [(b["que_falta"], f'<a href="#{b["id"]}">{e(b["que_falta"])}</a>. Podría tenerlo: {e(punto(b["organismo"]))} <span class="cod">{b["id"]}</span>') for b in bs]}
+        vacio = {"orden": "No registramos órdenes a la empresa en este trámite", "falta": "No registramos algo que falte en este trámite"}
+        cajas = paneles = ""
+        for k, nom, une, guarda, sirve, col_, (arch, que) in P:
+            v = filas_[k]; t = v[0][0] if v else vacio[k]
+            cajas += (f'<li class="p-{k}">' + (f'<span class="une">{une}</span>' if une else "") + f'<button type="button" class="pieza{"" if v else " nada-aqui"}" data-p="{k}" aria-pressed="false" aria-controls="esq-{n_}-{k}"><b>{nom}</b><span>{e(t)}</span>'
+                      + (f'<small>y {len(v) - 1} más</small>' if len(v) > 1 else "") + "</button></li>")
+            paneles += (f'<div class="panel" id="esq-{n_}-{k}" data-p="{k}" hidden><h4>{nom}</h4><p>{guarda} <b>Te sirve para:</b> {sirve[0].lower() + sirve[1:]}</p>'
+                        + (f'<p class="en-caso">En este ejemplo:</p><ul>{"".join(f"<li>{h}</li>" for _, h in v)}</ul>' if v else f'<p class="en-caso">{vacio[k]}.</p>')
+                        + f'<p class="nota">{col_} <a href="{arch}" download>Descargar {que}</a>.</p></div>')
+        s += f'<div class="caso-esq" data-caso="{n_}"{" hidden" if n_ else ""}><ol class="cadena" role="list">{cajas}</ol>{paneles}</div>'
+    b_ = "".join(f'<button type="button" class="ley caso-b" data-caso="{k}" aria-pressed="{"false" if k else "true"}">{e(t)}</button>' for k, (_, t) in enumerate(CASOS))
+    cf, ct = sum(bool(x["fuente"]) for x in LT), sum(bool(x["tramite"]) for x in LT)
+    return f'''<div class="esq" id="esquema"><h3>Cómo se conectan los datos</h3>
+<p class="intro">Cada planilla responde una pregunta. Unidas, te dejan ir desde un documento hasta lo que todavía falta saber. Elige un ejemplo y toca cada recuadro.</p>
+<div class="leyenda" role="group" aria-label="Elige un ejemplo">{b_}</div>
+{s}
+<p class="esq-pista" id="esq-pista">Toca un recuadro para ver qué guarda y para qué te sirve.</p>
+<p class="skip" id="aviso-esq" role="status"></p>
+<p class="nota">No todo está conectado: {cf} de los {len(LT)} hechos se unen a un documento del catálogo y {ct}, a un trámite. Todos llevan su enlace. Es una primera versión: si lo ordenarías de otra forma, <a href="mailto:fundaciondatapublica@proton.me?subject=Los%20Bronces%3A%20idea%20para%20el%20modelo%20de%20datos">cuéntanos cómo</a>.</p></div>'''
 
 GH = "https://github.com/fundaciondatapublica/los-bronces"
 
@@ -350,12 +396,13 @@ pagina = f'''<!DOCTYPE html>
 <h2 id="t-usar">Trabaja con estos datos</h2>
 <p class="intro">Son abiertos: puedes usarlos, corregirlos y completarlos, con <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">licencia CC BY-SA 4.0{OT}</a>.</p>
 <ul class="puertas">
-<li><h3>Descarga</h3><p>Planillas en CSV, listas para abrir.</p><p><a href="linea.csv" download>Hechos</a> · <a href="fuentes.csv" download>Fuentes</a> · <a href="manganeso.csv" download>Manganeso desde 1995</a> · <a href="faltan.csv" download>Lo que falta</a></p></li>
+<li><h3>Descarga</h3><p>Planillas en CSV, listas para abrir.</p><p><a href="linea.csv" download>Hechos</a> · <a href="fuentes.csv" download>Fuentes</a> · <a href="tramites.csv" download>Trámites</a> · <a href="obligaciones.csv" download>Órdenes a la empresa</a> · <a href="manganeso.csv" download>Manganeso desde 1995</a> · <a href="faltan.csv" download>Lo que falta</a></p></li>
 <li><h3>Corrige</h3><p>Avísanos si un hecho, una cifra o un enlace tiene un error.</p><p><a href="{GH}/issues/new?template=1-corregir.yml" target="_blank" rel="noopener">Corregir un dato en GitHub{OT}</a></p></li>
 <li><h3>Completa</h3><p>Hay {len(B)} datos que buscamos y no encontramos. Quizás tienes uno.</p><p><a href="{GH}/issues/new?template=2-documento.yml" target="_blank" rel="noopener">Aportar un documento en GitHub{OT}</a></p></li>
 <li><h3>Reutiliza</h3><p>El repositorio trae el método, el diccionario de datos y la guía para colaborar.</p><p><a href="{GH}" target="_blank" rel="noopener">Ir al repositorio en GitHub{OT}</a></p></li>
 </ul>
 <p class="nota">Para usar los formularios necesitas una cuenta de GitHub, y lo que escribas ahí es público: no incluyas datos personales ni de salud. Si prefieres, escríbenos a <a href="mailto:fundaciondatapublica@proton.me?subject=Los%20Bronces%3A%20aporte">fundaciondatapublica@proton.me</a>.</p>
+{esquema()}
 <details><summary>Cómo citar o insertar en tu sitio</summary><div class="usos">
 <div><h3>Cita</h3><pre id="c-cita" tabindex="0">{e(CITA)}</pre><button type="button" class="btn btn-sec btn-chico" data-copiar="c-cita">Copiar cita</button> <button type="button" class="btn btn-sec btn-chico" data-copiar="c-bib">Copiar BibTeX</button><pre id="c-bib" hidden>{e(bib)}</pre></div>
 <div><h3>Insertar</h3><pre id="c-ins" tabindex="0">{e(insertar)}</pre><button type="button" class="btn btn-sec btn-chico" data-copiar="c-ins">Copiar código</button></div>
@@ -370,7 +417,7 @@ pagina = f'''<!DOCTYPE html>
 </html>
 '''
 (S / "mapocho" / ("vista-previa.html" if extra else "index.html")).write_text(pagina, encoding="utf-8")
-for a, b in (("linea", "../linea-de-tiempo/linea"), ("fuentes", "fuentes"), ("faltan", "brechas"), ("manganeso", "../datos/manganeso-los-almendros"), ("manganeso-dga", "../datos/manganeso-informes-dga")):
+for a, b in (("linea", "../linea-de-tiempo/linea"), ("fuentes", "fuentes"), ("faltan", "brechas"), ("tramites", "../tramites/tramites"), ("obligaciones", "../modelo/obligaciones"), ("manganeso", "../datos/manganeso-los-almendros"), ("manganeso-dga", "../datos/manganeso-informes-dga")):
     (S / f"mapocho/{a}.csv").write_bytes(b"\xef\xbb\xbf" + (R / f"catalogo/{b}.csv").read_bytes())
 print(len(LT), "hechos,", len(F), "fuentes,", len(B), "faltantes;", n)
 

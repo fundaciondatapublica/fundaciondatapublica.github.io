@@ -95,6 +95,7 @@
   function desdeEnlace() {
     var n = document.getElementById(location.hash.slice(1)); if (!n) return;
     if (n.classList.contains('ev')) { if (!pasa(n)) limpiar(); ir(n.closest('.jornada').dataset.dia); n.scrollIntoView(); }
+    var plegado = n.closest('details:not([open])'); if (plegado) { plegado.open = true; n.scrollIntoView(); }
     if (n.classList.contains('fuente')) { completa = true; filtrar(); n.scrollIntoView(); }
   }
   var completa = false, mas = document.getElementById('mas');
@@ -149,6 +150,28 @@
   en = 0; hitos[0].classList.add('actual'); pintarHito();
   document.getElementById('h-ant').addEventListener('click', function () { parar(); hito(en - 1); });
   document.getElementById('h-sig').addEventListener('click', function () { parar(); hito(en + 1); });
+  // Esquema de los datos: un ejemplo a la vez; cada recuadro abre su explicación.
+  var pieza = '', casoB = $('.caso-b'), casos = $('.caso-esq'), avisoE = document.getElementById('aviso-esq');
+  function pintarEsquema() {
+    casos.forEach(function (c) {
+      c.querySelectorAll('.pieza').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.p === pieza)); });
+      // En pantallas chicas la explicación va justo debajo de su recuadro.
+      c.querySelectorAll('.panel').forEach(function (p) { p.hidden = p.dataset.p !== pieza; (lineal.matches ? c.querySelector('.p-' + p.dataset.p) : c).append(p); });
+    });
+    document.getElementById('esq-pista').hidden = !!pieza;
+  }
+  casoB.forEach(function (b) { b.addEventListener('click', function () {
+    casoB.forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+    casos.forEach(function (c) { c.hidden = c.dataset.caso !== b.dataset.caso; });
+    avisoE.textContent = 'Ejemplo: ' + b.textContent;
+  }); });
+  $('.pieza').forEach(function (b) { b.addEventListener('click', function () {
+    pieza = pieza === b.dataset.p ? '' : b.dataset.p; pintarEsquema();
+    if (!pieza) { avisoE.textContent = 'Explicación cerrada'; return; }
+    avisoE.textContent = 'Se abrió la explicación: ' + b.querySelector('b').textContent;
+    if (lineal.matches) b.scrollIntoView({ block: 'start' });
+  }); });
+  lineal.addEventListener('change', pintarEsquema); pintarEsquema();
   // Barra de ayuda: cada pregunta lleva a una vista ya preparada.
   var ayuda = $('.guia-ayuda')[0], partes = $('.guia-partes a');
   function cerrar(foco) { if (!ayuda.open) return; ayuda.open = false; if (foco) ayuda.querySelector('summary').focus(); }

@@ -1,0 +1,15 @@
+﻿id,tramite,quien_ordena,que_debe_hacer_la_empresa,plazo,vence,calculo_propio,cumplimiento,enlace,revisado
+O-01,T-02,SMA,Mantener detenida la faena,Hasta el 15-01-2027,2027-01-15,No,Sin verificar,https://snifa.sma.gob.cl/General/Descargar/2070600009450,2026-12-29
+O-02,T-02,SMA,Retirar las soluciones acumuladas en diques y piscinas,5 días corridos,2027-01-02,Sí,Sin verificar,https://snifa.sma.gob.cl/General/Descargar/2070600009450,2026-12-29
+O-03,T-02,SMA,Cuantificar los afloramientos que ya llegaron a cursos de agua,5 días corridos,2027-01-02,Sí,Sin verificar,https://snifa.sma.gob.cl/General/Descargar/2070600009450,2026-12-29
+O-04,T-02,SMA,Entregar los registros internos de mantención,4 de enero,2027-01-04,No,Sin verificar,https://snifa.sma.gob.cl/General/Descargar/2070600009450,2026-12-29
+O-05,T-02,SMA,"Entregar el consolidado y el cronograma de todas las medidas; después, cada semana",4 de enero,2027-01-04,No,Sin verificar,https://snifa.sma.gob.cl/General/Descargar/2070600009450,2026-12-29
+O-06,T-02,SMA,"Entregar un estudio hidrogeológico, o su cronograma si no lo tiene",4 de enero,2027-01-04,No,Sin verificar,https://snifa.sma.gob.cl/General/Descargar/2070600009450,2026-12-29
+O-07,T-02,SMA,Hacer un catastro de pozos a 1 km del cauce,5 días hábiles,2027-01-05,Sí,Sin verificar,https://snifa.sma.gob.cl/General/Descargar/2070600009450,2026-12-29
+O-08,T-02,SMA,"Hacer la primera campaña de flora y fauna acuática; la segunda, a los 15 días",5 días hábiles,2027-01-05,Sí,Sin verificar,https://snifa.sma.gob.cl/General/Descargar/2070600009450,2026-12-29
+O-09,T-02,SMA,Informar a diario la calidad del agua del río San Francisco,30 días corridos,2027-01-27,Sí,Sin verificar,https://snifa.sma.gob.cl/General/Descargar/2070600009450,2026-12-29
+O-10,T-05,Segundo Tribunal Ambiental,Presentar un catastro georreferenciado de áreas potencialmente afectadas,3 días hábiles,,,Sin verificar,https://tribunalambiental.cl/tribunal-decreta-de-oficio-medidas-cautelares-tras-vertimientos-de-minera-los-bronces/,2026-12-29
+O-11,T-05,Segundo Tribunal Ambiental,"Hacer el primer muestreo de agua, suelo y cultivos en zonas de riego",5 días hábiles,,,Sin verificar,https://tribunalambiental.cl/tribunal-decreta-de-oficio-medidas-cautelares-tras-vertimientos-de-minera-los-bronces/,2026-12-29
+O-12,T-05,Segundo Tribunal Ambiental,Habilitar un punto de alerta con medición continua en el estero San Francisco,5 días hábiles,,,Sin verificar,https://tribunalambiental.cl/tribunal-decreta-de-oficio-medidas-cautelares-tras-vertimientos-de-minera-los-bronces/,2026-12-29
+O-13,T-05,Segundo Tribunal Ambiental,Presentar el plan de acción de todas las medidas,10 días hábiles,,,Sin verificar,https://tribunalambiental.cl/tribunal-decreta-de-oficio-medidas-cautelares-tras-vertimientos-de-minera-los-bronces/,2026-12-29
+O-14,T-05,Segundo Tribunal Ambiental,Recorrer las riberas cada dos días e informar fauna afectada,Permanente,,,Sin verificar,https://tribunalambiental.cl/tribunal-decreta-de-oficio-medidas-cautelares-tras-vertimientos-de-minera-los-bronces/,2026-12-29
