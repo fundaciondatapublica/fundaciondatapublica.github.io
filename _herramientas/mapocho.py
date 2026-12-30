@@ -62,6 +62,8 @@ LT = tabla("linea-de-tiempo/linea.csv")
 TIPOS = [("Río", "cau", "En el río"), ("Decisión", "dec", "Decisiones del Estado"), ("Justicia y política", "jus", "Justicia y política"), ("Pedido de datos", "ped", "Pedidos de datos"), ("Dicho", "dic", "Dichos de autoridades")]
 CT = {a: b for a, b, _ in TIPOS}
 NL = "\n"; nped = sum(x["tipo"] == "Pedido de datos" for x in LT); sinr = sum(x["tipo"] == "Pedido de datos" and x["datos_o_respuesta"] == "No encontramos respuesta" for x in LT)
+OT = '<span class="skip"> (se abre en otra pestaña)</span>'
+TR = {x["id"]: x for x in tabla("tramites/tramites.csv")}
 DS = "lunes martes miércoles jueves viernes sábado domingo".split()
 def evento(x):
     k = CT[x["tipo"]]; ext = ""
@@ -76,6 +78,8 @@ def evento(x):
             + (f'<p{" class=cita-t" if k == "dic" else ""}>{e(det)}</p>' if det else "") + ext
             + (f'<p class="dato"><b>{"Comunas" if ";" in x["comuna"] else "Comuna"}:</b> {e(x["comuna"].replace("; ", ", "))}</p>' if x["comuna"] else "")
             + f'<p class="dato">{fechas}</p>'
+            + "".join(f'<p class="dato"><b>Trámite:</b> <a href="{e(TR[t]["enlace"])}" target="_blank" rel="noopener">{e(TR[t]["tramite"])}{OT}</a>. Estado: {e(TR[t]["estado"][0].lower() + TR[t]["estado"][1:])}.</p>' for t in x["tramite"].split("; ") if t)
+            + (f'<p class="dato"><b>En el catálogo:</b> {con_fuentes(x["fuente"].replace("; ", ", "))}</p>' if x["fuente"] else "")
             + f'<p class="pie-ev"><a href="{e(x["enlace"])}" target="_blank" rel="noopener">{e(fuente)}<span class="skip"> (se abre en otra pestaña)</span></a></p></li>')
 dias, ini, fin = [], date(2026, 11, 25), date.fromisoformat(max(x["fecha"] for x in LT))
 grupos = [("antes", "Antes", "Antes del 25 de noviembre", [x for x in LT if x["fecha"] < str(ini)])]
@@ -187,7 +191,6 @@ def historia():
     return f'<div class="historia" id="historia" style="--total:{n}" role="region" aria-label="Línea de tiempo por etapas" tabindex="0">{dibujo(tramos, n - 1)}{"".join(s)}</div>'
 
 GH = "https://github.com/fundaciondatapublica/los-bronces"
-OT = '<span class="skip"> (se abre en otra pestaña)</span>'
 
 pagina = f'''<!DOCTYPE html>
 <html lang="es-CL">
