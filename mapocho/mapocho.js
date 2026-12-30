@@ -46,13 +46,14 @@
     });
   });
   // Línea de tiempo: un día a la vez, o todo en una lista.
-  var dias = $('button.dia'), jornadas = $('.jornada'), caja = document.getElementById('jornadas'), todo = document.getElementById('todo'), actor = document.getElementById('actor');
+  var dias = $('button.dia'), jornadas = $('.jornada'), caja = document.getElementById('jornadas'), todo = document.getElementById('todo'), actor = document.getElementById('actor'), comuna = document.getElementById('comuna'), institucion = document.getElementById('institucion');
   var diaActual = '2026-12-19', lista = false, nada = nodo('p', 'Ese día no hay hechos con estos filtros.', 'nada');
   caja.append(nada);
   var fijarDia = flechas(dias), avisoDia = document.getElementById('aviso-dia'), volver = document.getElementById('volver'), lineal = matchMedia('(max-width: 999px)');
   function boton() { return dias.find(function (d) { return d.dataset.dia === diaActual; }); }
   function anunciar() { avisoDia.textContent = lista ? 'Lista con todos los días' : boton().getAttribute('aria-label'); }
-  function pasa(n) { return $('.lt[data-k="' + n.dataset.k + '"]')[0].getAttribute('aria-pressed') === 'true' && (!actor.value || n.dataset.a === actor.value); }
+  function pasa(n) { return $('.lt[data-k="' + n.dataset.k + '"]')[0].getAttribute('aria-pressed') === 'true' && (!actor.value || n.dataset.a === actor.value) && tiene(n.dataset.c, comuna.value) && tiene(n.dataset.o, institucion.value); }
+  function tiene(lista, valor) { return !valor || lista.split('; ').includes(valor); }
   function pintar() {
     var hay = 0;
     $('.dia i').forEach(function (i) { i.classList.toggle('fuera', !pasa(i)); });
@@ -62,7 +63,7 @@
       j.querySelectorAll('.ev').forEach(function (e) { e.hidden = !pasa(e); if (!e.hidden) v++; });
       j.hidden = !v || (!lista && j.dataset.dia !== diaActual); if (!j.hidden) hay++;
     });
-    nada.hidden = hay > 0;
+    nada.hidden = hay > 0; nada.textContent = lista ? 'No hay hechos con estos filtros.' : 'Ese día no hay hechos con estos filtros.';
     todo.setAttribute('aria-expanded', String(lista)); todo.textContent = lista ? 'Ver un día a la vez' : 'Ver todo en una lista';
     var k = dias.findIndex(function (d) { return d.dataset.dia === diaActual; });
     fijarDia(dias[k]);
@@ -81,6 +82,12 @@
   volver.addEventListener('click', function () { boton().focus({ preventScroll: true }); boton().scrollIntoView({ block: 'center' }); });
   $('.lt').forEach(function (b) { b.addEventListener('click', function () { b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') === 'false')); pintar(); }); });
   actor.addEventListener('change', pintar);
+  // Al elegir comuna o institución se abre la lista: sus hechos están repartidos en varios días.
+  [comuna, institucion].forEach(function (s) { s.addEventListener('change', function () {
+    if (s.value) lista = true;
+    pintar();
+    var v = $('.ev').filter(pasa).length; avisoDia.textContent = v + (v === 1 ? ' hecho' : ' hechos') + ' con estos filtros';
+  }); });
   function desdeEnlace() {
     var n = document.getElementById(location.hash.slice(1)); if (!n) return;
     if (n.classList.contains('ev')) { ir(n.closest('.jornada').dataset.dia); n.scrollIntoView(); }

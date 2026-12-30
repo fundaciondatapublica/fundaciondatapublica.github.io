@@ -26,8 +26,8 @@ AUT = PUB["autores"]; NOMBRE = PUB["titulo"].split(". ")[0]
 CITA = "Fundación Data Pública [" + "; ".join(f"{a['apellido']}, {a['nombre']}" for a in AUT) + f"] ({corte[:4]}). {PUB['titulo']} (versión {PUB['version']}) [conjunto de datos]. " + (f"https://doi.org/{PUB['doi']}" if PUB["doi"] else URL)
 TEMAS = [("Causa", "Qué pasó y quién responde"), ("Agua", "Agua"), ("Salud", "Salud"), ("Ecosistemas", "Ecosistemas"),
          ("Economía y comunidades", "Riego, trabajo y comunidades"), ("Antecedentes", "Antecedentes"), ("Todos", "Todo el caso")]
-CL = {"Oficial": "of", "Prensa": "pr", "Empresa": "ot", "Iniciativa independiente": "ot"}
-NOM = {"of": "Organismo público", "pr": "Prensa", "ot": "Empresa u otra iniciativa", "fa": "No lo encontramos"}
+CL = {"Oficial": "of", "Prensa": "pr", "Empresa": "ot", "Iniciativa independiente": "ot", "Estudio encargado": "ot"}
+NOM = {"of": "Organismo público", "pr": "Prensa", "ot": "Empresa, estudio u otra iniciativa", "fa": "No lo encontramos"}
 n = {k: sum(CL[x["tipo"]] == k for x in F) for k in ("of", "pr", "ot")}; n["fa"] = len(B)
 
 datos, filas = {}, []
@@ -68,10 +68,14 @@ def evento(x):
     if k == "dec": ext = f'<p class="dato"><b>¿Están los datos o documentos?</b> {con_fuentes(x["datos_o_respuesta"])}.</p>'
     elif k == "ped": ext = f'<p class="dato"><b>¿Hubo respuesta?</b> {e(x["datos_o_respuesta"])}.</p>'
     fuente = "Fuente: " + x["respaldo"].lower() + (", " + x["datos_o_respuesta"] if k == "dic" else "")
-    nota = " · fecha de la nota" if x["fecha_de_la_nota"] == "Sí" else ""
+    dia = lambda f: f"{int(f[8:])} de {MES[int(f[5:7])-1]}" + ("" if f[:4] == "2026" else f" de {f[:4]}")
+    hecho = "día sin confirmar" if x["fecha_de_la_nota"] == "Sí" else dia(x["fecha"]) + (", según la prensa" if x["respaldo"] == "Prensa" else "")
+    fechas = (f'<b>En prensa:</b> {dia(x["fecha_prensa"])} · ' if x.get("fecha_prensa") else "") + f"<b>Hecho o documento:</b> {hecho}"
     det = x["detalle"]
-    return (f'<li class="ev {k}" id="{x["id"]}" data-k="{k}" data-a="{e(x["actor"])}"><p class="meta"><i class="{k}"></i>{e(x["tipo"])} · {e(x["actor"])}{nota}</p><h4>{e(x["titulo"])}</h4>'
+    return (f'<li class="ev {k}" id="{x["id"]}" data-k="{k}" data-a="{e(x["actor"])}" data-c="{e(x["comuna"])}" data-o="{e(x["institucion"])}"><p class="meta"><i class="{k}"></i>{e(x["tipo"])} · {e(x["institucion"].replace("; ", ", "))}</p><h4>{e(x["titulo"])}</h4>'
             + (f'<p{" class=cita-t" if k == "dic" else ""}>{e(det)}</p>' if det else "") + ext
+            + (f'<p class="dato"><b>{"Comunas" if ";" in x["comuna"] else "Comuna"}:</b> {e(x["comuna"].replace("; ", ", "))}</p>' if x["comuna"] else "")
+            + f'<p class="dato">{fechas}</p>'
             + f'<p class="pie-ev"><a href="{e(x["enlace"])}" target="_blank" rel="noopener">{e(fuente)}<span class="skip"> (se abre en otra pestaña)</span></a></p></li>')
 dias, ini, fin = [], date(2026, 11, 25), date.fromisoformat(max(x["fecha"] for x in LT))
 grupos = [("antes", "Antes", "Antes del 25 de noviembre", [x for x in LT if x["fecha"] < str(ini)])]
@@ -81,7 +85,7 @@ while z <= fin:
 col, det = [], []
 for key, corto, texto, xs in grupos:
     mes = "" if key == "antes" else (f'<em>{MES[int(key[5:7])-1][:3]}</em>' if key[8:] in ("01",) or key == str(ini) else "")
-    ms = "".join(f'<i class="{CT[x["tipo"]]}" data-k="{CT[x["tipo"]]}" data-a="{e(x["actor"])}"></i>' for x in xs)
+    ms = "".join(f'<i class="{CT[x["tipo"]]}" data-k="{CT[x["tipo"]]}" data-a="{e(x["actor"])}" data-c="{e(x["comuna"])}" data-o="{e(x["institucion"])}"></i>' for x in xs)
     if xs:
         col.append(f'<button type="button" class="dia" data-dia="{key}" aria-pressed="false" aria-label="{e(texto)}: {len(xs)} {"hecho" if len(xs) == 1 else "hechos"}"><span class="pila">{ms}</span><span class="num">{corto}{mes}</span></button>')
         fch = "".join(f"<br><small>{x['id']}: {fecha(x['fecha'])}</small>" for x in xs) if key == "antes" else ""
@@ -91,6 +95,9 @@ for key, corto, texto, xs in grupos:
 cont = {k: sum(CT[x["tipo"]] == k for x in LT) for k in CT.values()}
 ley_t = "".join(f'<button type="button" class="ley lt" data-k="{k}" aria-pressed="true"><i class="{k}"></i>{nm} <b>{cont[k]}</b></button>' for _, k, nm in TIPOS)
 actores = "".join(f'<option>{e(a)}</option>' for a in sorted({x["actor"] for x in LT}))
+def opciones_de(c):
+    v = [p for x in LT for p in x[c].split("; ") if p]
+    return "".join(f'<option value="{e(a)}">{e(a)} ({v.count(a)})</option>' for a in sorted(set(v), key=lambda t: t.translate(str.maketrans("ÁÉÍÓÚáéíóú", "AEIOUaeiou"))))
 sin = sum(x["tipo"] == "Decisión" and x["datos_o_respuesta"].startswith("No encontramos") for x in LT)
 par = sum(x["tipo"] == "Decisión" and x["datos_o_respuesta"].startswith("En parte") for x in LT)
 ndec, nped = cont["dec"], cont["ped"]
@@ -260,7 +267,10 @@ pagina = f'''<!DOCTYPE html>
 <h2 id="t-linea">Explora cada día</h2>
 <p class="intro">Aquí están los {len(LT)} hechos registrados hasta ahora. En {sin} de las {ndec} decisiones no encontramos publicados los datos o documentos de respaldo. En otras {par} encontramos solo una parte.</p>
 <div class="controles"><div class="leyenda" role="group" aria-label="Mostrar u ocultar tipos de hechos">{ley_t}</div>
-<label class="actor">Quién actuó<select id="actor"><option value="">Todos</option>{actores}</select></label></div>
+<label class="actor">Quién actuó<select id="actor"><option value="">Todos</option>{actores}</select></label>
+<label class="actor">Institución<select id="institucion"><option value="">Todas</option>{opciones_de("institucion")}</select></label>
+<label class="actor">Comuna<select id="comuna"><option value="">Todas</option>{opciones_de("comuna")}</select></label></div>
+<p class="nota">La comuna es donde ocurrió el hecho, o la del municipio que actuó. La mayoría de los hechos no corresponde a una sola comuna.</p>
 <div class="linea-t" role="group" aria-label="Días. Usa las flechas para moverte entre ellos">{"".join(col)}</div>
 <div class="jornadas" id="jornadas"><p class="skip" id="aviso-dia" role="status"></p>
 <div class="pasos"><button type="button" class="btn btn-sec btn-chico" id="ant">← Día anterior</button><button type="button" class="btn btn-sec btn-chico" id="sig">Día siguiente →</button><button type="button" class="btn btn-sec btn-chico" id="todo" aria-expanded="false">Ver todo en una lista</button><button type="button" class="btn btn-sec btn-chico" id="volver">↑ Volver a los días</button></div>
