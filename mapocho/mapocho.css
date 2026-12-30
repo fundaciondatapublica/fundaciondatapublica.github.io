@@ -239,3 +239,9 @@ main .mp-usar { background: var(--papel-2); padding: 56px 0; }
 @media (min-width: 700px) { .puertas { grid-template-columns: 1fr 1fr; } }
 @media (min-width: 1100px) { .puertas { grid-template-columns: repeat(4, 1fr); } }
 .tengo { display: inline-block; font-size: 15px; font-weight: 700; padding: 4px 0; }
+
+.mp-falta { background: var(--ambar-fondo); }
+.mp-falta .nota, .mp-falta .faltan span { color: var(--tinta); }
+.mp-quien { font-size: 24px; margin: 40px 0 16px; color: var(--violeta); }
+.mp-falta .puertas h4 { font-size: 18px; margin: 0 0 6px; }
+.faltan li > span { display: block; line-height: 1.4; }

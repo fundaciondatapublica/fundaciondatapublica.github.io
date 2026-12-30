@@ -51,7 +51,9 @@ lista = "\n".join(
 URLF = {x["id"]: x["enlace"] for x in F}
 def con_fuentes(t):  # convierte «LB-063» en un enlace a esa fuente
     return re.sub(r"LB-\d{3}", lambda m: f'<a href="{e(URLF[m[0]])}" target="_blank" rel="noopener">{m[0]}<span class="skip"> (se abre en otra pestaña)</span></a>', e(t))
-faltan = "\n".join(f'<li id="{x["id"]}"><b>{con_fuentes(x["que_falta"])}</b><span>Podría tenerlo: {e(x["organismo"])}</span><a class="tengo" href="https://github.com/fundaciondatapublica/los-bronces/issues/new?template=2-documento.yml&amp;brecha={x["id"]}" target="_blank" rel="noopener">Tengo este dato<span class="skip"> ({x["id"]}, se abre en otra pestaña)</span></a></li>' for x in B)
+PRIMERO = ["B-05", "B-15", "B-12", "B-03", "B-16", "B-09"]
+B.sort(key=lambda x: PRIMERO.index(x["id"]) if x["id"] in PRIMERO else 99)
+faltan = "\n".join(f'<li id="{x["id"]}"><b>{con_fuentes(x["que_falta"])}</b><span>Podría tenerlo: {e(x["organismo"])}</span><a class="tengo" href="mailto:fundaciondatapublica@proton.me?subject=Mapocho%3A%20tengo%20un%20dato%20que%20falta%20({x["id"]})">Lo tengo o sé dónde está<span class="skip"> ({x["id"]}, abre tu correo)</span></a></li>' for x in B)
 opciones = "".join(f'<option value="{e(t)}">{e(nm)}</option>' for t, nm in TEMAS)
 leyenda = "".join(f'<button type="button" class="ley" data-k="{k}" aria-pressed="true"><i class="{k}"></i>{NOM[k]} <b>{n[k]}</b></button>' for k in ("of", "pr", "ot", "fa"))
 
@@ -59,6 +61,7 @@ from datetime import date, timedelta
 LT = tabla("linea-de-tiempo/linea.csv")
 TIPOS = [("Río", "cau", "En el río"), ("Decisión", "dec", "Decisiones del Estado"), ("Justicia y política", "jus", "Justicia y política"), ("Pedido de datos", "ped", "Pedidos de datos"), ("Dicho", "dic", "Dichos de autoridades")]
 CT = {a: b for a, b, _ in TIPOS}
+NL = "\n"; nped = sum(x["tipo"] == "Pedido de datos" for x in LT); sinr = sum(x["tipo"] == "Pedido de datos" and x["datos_o_respuesta"] == "No encontramos respuesta" for x in LT)
 DS = "lunes martes miércoles jueves viernes sábado domingo".split()
 def evento(x):
     k = CT[x["tipo"]]; ext = ""
@@ -214,7 +217,7 @@ pagina = f'''<!DOCTYPE html>
 <p class="kicker">Vertimientos al río Mapocho · revisado el {dia}</p>
 <h1><span>Los Bronces</span> <span>en el Mapocho:</span> <span>qué pasó y con</span> <span>qué datos se decidió</span></h1>
 <p class="bajada">Seguimos los vertimientos de la mina Los Bronces, de Anglo American Sur, controlada por Anglo American: lo que ocurre en el río, lo que decide el Estado y cómo responde a quienes piden información.</p>
-<p class="mp-atajos"><a class="btn" href="#recorrido">Ver la historia</a> <a class="btn btn-sec" href="#usar">Trabajar con los datos</a></p>
+<p class="mp-atajos"><a class="btn" href="#recorrido">Ver la historia</a> <a class="btn btn-sec" href="#falta">Ver lo que falta</a> <a class="btn btn-sec" href="#usar">Trabajar con los datos</a></p>
 </div></header>
 
 <section class="mp-cifras" aria-label="Tres datos para empezar"><div class="wrap">
@@ -236,6 +239,22 @@ pagina = f'''<!DOCTYPE html>
 <p class="skip" id="aviso-hist" role="status"></p>
 <div class="wrap"><p class="nota">¿Viste algo en el río? Puedes reportarlo en el <a href="https://ocdmapocho.cl/" target="_blank" rel="noopener">Observatorio Ciudadano Río Mapocho<span class="skip"> (se abre en otra pestaña)</span></a>, una iniciativa independiente de otras organizaciones.</p></div>
 </section>
+
+<section class="mp-falta" id="falta" aria-labelledby="t-falta"><div class="wrap">
+<h2 id="t-falta">Esto es lo que falta. Ayúdanos a conseguirlo</h2>
+<p class="intro">Buscamos {len(B)} documentos y datos sobre el Mapocho y no los encontramos, o solo encontramos una parte. Tampoco encontramos respuesta a {sinr} de los {nped} pedidos de información que registramos. Si tienes algo, mándalo. Si puedes pedirlo, pídelo.</p>
+<ul class="faltan">{NL.join(faltan.split(NL)[:6])}</ul>
+<details><summary>Ver los otros {len(B) - 6} que faltan</summary><ul class="faltan">{NL.join(faltan.split(NL)[6:])}</ul></details>
+<h3 class="mp-quien">Qué puede hacer cada quien</h3>
+<ul class="puertas">
+<li><h4>Congreso</h4><p>Diputaciones y senadurías pueden pedir informes y antecedentes a los organismos del Estado. La Cámara, además, fiscaliza al Gobierno, y a su comisión investigadora las autoridades citadas deben entregarle la información que pida.</p><p class="nota"><a href="https://www.suseso.gob.cl/612/w3-propertyvalue-111325.html" target="_blank" rel="noopener">Ley 18.918, artículo 9{OT}</a> y <a href="https://cdn.digital.gob.cl/filer_public/ae/40/ae401a45-7e46-4ab7-b9d3-1f7cc5afa9d6/constitucion-politica-de-la-republica.pdf" target="_blank" rel="noopener">Constitución, artículo 52{OT}</a></p></li>
+<li><h4>Municipios</h4><p>Reciben denuncias ambientales de sus vecinas y vecinos, las envían a la Superintendencia del Medio Ambiente y le piden cuenta de su trámite. También pueden actuar en tribunales por el daño ambiental en su comuna.</p><p class="nota"><a href="https://www.bcn.cl/leychile/navegar?idNorma=30667" target="_blank" rel="noopener">Ley 19.300, artículos 54 y 65{OT}</a></p></li>
+<li><h4>Tribunal Ambiental</h4><p>Decide con lo que se presenta en la causa. Una organización con experiencia en la materia puede entregarle una opinión escrita, con abogado, dentro de los 30 días desde que se avisa que la demanda fue admitida.</p><p class="nota"><a href="https://www.bcn.cl/leychile/navegar?idNorma=1041361" target="_blank" rel="noopener">Ley 20.600, artículo 19{OT}</a></p></li>
+<li><h4>Cualquier persona</h4><p>Puedes pedir información a un organismo público por la Ley de Transparencia. Tiene 20 días hábiles para responder, y puede sumar 10. Si no responde o se niega, tienes 15 días para reclamar ante el Consejo para la Transparencia.</p><p class="nota"><a href="https://iura.cl/20285/14" target="_blank" rel="noopener">Ley 20.285, artículos 14 y 24{OT}</a></p></li>
+</ul>
+<p class="mp-atajos"><a class="btn" href="mailto:fundaciondatapublica@proton.me?subject=Mapocho%3A%20quiero%20ayudar%20con%20lo%20que%20falta">Quiero ayudar</a> <a class="btn btn-sec" href="faltan.csv" download>Descargar la lista</a></p>
+<p class="nota">«No encontramos» quiere decir solo eso: el documento puede existir y no estar a la vista. Al escribirnos, no incluyas datos personales ni de salud.</p>
+</div></section>
 
 <section class="mp-viz" aria-labelledby="t-linea"><div class="wrap">
 <h2 id="t-linea">Explora cada día</h2>
@@ -287,8 +306,7 @@ pagina = f'''<!DOCTYPE html>
 <h2 id="t-met">Cómo lo hicimos</h2>
 <div class="intro"><p>Cada hecho enlaza a un documento oficial o a una nota de prensa, y dice cuál de los dos es. Las citas son textuales. Solo incluimos dichos de personas que ejercen un cargo público, de cualquier sector. Cuando las fuentes se contradicen, lo decimos.</p>
 <p>Que dos hechos aparezcan juntos no significa que uno cause el otro. Los procedimientos y las causas están en curso: ninguno es una condena. «No encontramos» quiere decir solo eso, porque un documento puede existir y no estar a la vista.</p></div>
-<details><summary>Ver los {len(B)} datos que buscamos y no encontramos</summary><ul class="faltan">{faltan}</ul></details>
-<p class="nota">¿Viste un error, tienes uno de esos datos o falta un hecho? <a href="#usar">Mira cómo aportar</a> o <a href="mailto:fundaciondatapublica@proton.me?subject=Los%20Bronces%3A%20correcci%C3%B3n">escríbenos</a>. Lo revisamos.</p>
+<p class="nota">¿Viste un error, tienes un dato <a href="#falta">de los que faltan</a> o falta un hecho? <a href="#usar">Mira cómo aportar</a> o <a href="mailto:fundaciondatapublica@proton.me?subject=Los%20Bronces%3A%20correcci%C3%B3n">escríbenos</a>. Lo revisamos.</p>
 </div></section>
 <section class="mp-metodo" id="aporte" aria-labelledby="t-aporte"><div class="wrap">
 <h2 id="t-aporte">Qué aportamos a una conversación más amplia</h2>
