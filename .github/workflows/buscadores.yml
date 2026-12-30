@@ -1,0 +1,23 @@
+name: Avisar a los buscadores
+# Revisa las páginas y avisa de las que cambiaron. Vale para todo el sitio, también para las campañas nuevas.
+on:
+  push:
+    branches: [main]
+    paths: ["**.html", "sitemap.xml"]
+  schedule:
+    - cron: "35 21 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  avisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Esperar a que el sitio se publique
+        if: github.event_name == 'push'
+        run: sleep 90
+      - run: python3 _herramientas/buscadores.py --avisar

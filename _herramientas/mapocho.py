@@ -118,11 +118,11 @@ nav, pie = parte('<nav class="nav"', "</nav>"), parte('<footer class="pie">', "<
 css = re.search(r"assets/site\.css\?v=\d+", inicio)[0]
 desc = f"Línea de tiempo con {len(LT)} hechos sobre los vertimientos de la mina Los Bronces, de Anglo American Sur, al río Mapocho y {len(F)} fuentes para consultar, citar y reutilizar."
 ld = {"@context": "https://schema.org", "@type": "Dataset", "name": NOMBRE, "description": desc, "url": URL,
-      "inLanguage": "es-CL", "dateModified": corte, "license": "https://creativecommons.org/licenses/by-sa/4.0/deed.es", "isAccessibleForFree": True,
+      "alternateName": ["Cuenten la dura", "Contaminación del río Mapocho"], "isPartOf": {"@id": "https://fundaciondatapublica.org/#sitio"}, "inLanguage": "es-CL", "dateModified": corte, "license": "https://creativecommons.org/licenses/by-sa/4.0/deed.es", "isAccessibleForFree": True,
       "version": PUB["version"], "author": [{"@id": "https://fundaciondatapublica.org/#organizacion", "@type": "Organization", "name": "Fundación Data Pública"}] + [dict({"@type": "Person", "familyName": a["apellido"], "givenName": a["nombre"]}, **({"@id": "https://orcid.org/" + a["orcid"]} if a["orcid"] else {})) for a in AUT],
       **({"identifier": "https://doi.org/" + PUB["doi"]} if PUB["doi"] else {}), "publisher": {"@id": "https://fundaciondatapublica.org/#organizacion", "@type": "Organization", "name": "Fundación Data Pública", "url": "https://fundaciondatapublica.org/"},
       "keywords": ["río Mapocho", "Los Bronces", "Anglo American", "calidad del agua", "transparencia", "datos abiertos"], "spatialCoverage": "Cuenca del río Mapocho, Región Metropolitana, Chile",
-      "citation": CITA, "distribution": [{"@type": "DataDownload", "encodingFormat": "text/csv", "contentUrl": URL + a} for a in ("linea.csv", "fuentes.csv", "faltan.csv")]}
+      "citation": CITA, "distribution": [{"@type": "DataDownload", "encodingFormat": "text/csv", "contentUrl": URL + a} for a in ("linea.csv", "fuentes.csv", "faltan.csv", "manganeso.csv", "manganeso-dga.csv")]}
 insertar = f'<iframe src="{URL}?insertar" title="{NOMBRE}. Fundación Data Pública" width="100%" height="1000" style="border:0" loading="lazy"></iframe>'
 bib = f"@misc{{datapublica_losbronces_{corte[:4]},\n  author = {{{{{{Fundación Data Pública}}}} and {' and '.join(a['apellido'] + ', ' + a['nombre'] for a in AUT)}}},\n  publisher = {{{{Fundación Data Pública}}}},\n  title  = {{{NOMBRE}}},\n  year   = {{{corte[:4]}}},\n  note   = {{Conjunto de datos, versión {PUB['version']}, {fecha(PUB['fecha'])}}},\n  url    = {{{URL}}}\n}}"
 
@@ -187,8 +187,8 @@ pagina = f'''<!DOCTYPE html>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{NOMBRE} · Data Pública</title>
-<meta name="description" content="{desc}">
+<title>Contaminación del río Mapocho: qué pasó en Los Bronces · Data Pública</title>
+<meta name="description" content="Cronología de la contaminación del río Mapocho y la mina Los Bronces, de Anglo American: {len(LT)} hechos con su fuente, datos para descargar y lo que falta por publicar.">
 <link rel="canonical" href="{URL}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Fundación Data Pública">
@@ -380,5 +380,5 @@ if not extra:
     assert n == 1, "Faltan las marcas mapocho-portada en index.html"
     (S / "index.html").write_text(nuevo, encoding="utf-8")
     # El mapa del sitio dice a los buscadores cuándo cambió la página.
-    mapa = (S / "sitemap.xml").read_text(encoding="utf-8")
-    (S / "sitemap.xml").write_text(re.sub(r"(/mapocho/</loc>\s*<lastmod>)[\d-]+", lambda m: m[1] + max(corte, PUB["fecha"]), mapa), encoding="utf-8")
+    import subprocess
+    subprocess.run([sys.executable, str(S / "_herramientas" / "buscadores.py")])
