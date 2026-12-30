@@ -1,0 +1,42 @@
+name: Actualizar la página del Mapocho
+# Lleva a la página lo aprobado en la rama principal de fundaciondatapublica/los-bronces.
+on:
+  schedule:
+    - cron: "11,41 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency: actualizar-mapocho
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: sitio
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: fundaciondatapublica/los-bronces
+          path: datos
+          persist-credentials: false
+      - name: Validar las tablas
+        run: python3 datos/herramientas/validar.py
+      - name: Generar la página
+        run: python3 sitio/_herramientas/mapocho.py datos
+      - name: Publicar si algo cambió
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(git -C datos rev-parse --short HEAD)
+          cd sitio
+          git add mapocho index.html sitemap.xml
+          if git diff --cached --quiet; then echo "La página ya está al día"; exit 0; fi
+          git diff --cached --stat
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Página del Mapocho al día con los datos ($version)"
+          git push "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" HEAD:main
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

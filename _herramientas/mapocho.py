@@ -101,6 +101,7 @@ tope = max(v for _, v in nuevas) * 1.02
 barra = lambda t, v, c="": f'<div class="b {c}"><span>{t}</span><div class="pista"><i style="width:{max(v / tope * 100, .6):.1f}%"></i></div><b>{num(v)}</b></div>'
 mn_ref = barra("Valor habitual", statistics.median(antes), "ref") + barra("Máximo anterior", max(antes), "ref")
 mn_nue = "".join(barra(f"{int(f[8:])} de {MES[int(f[5:7])-1]}", v) for f, v in nuevas)
+peor = max(nuevas, key=lambda x: x[1])[0]; dpeor = f"{int(peor[8:])} de {MES[int(peor[5:7])-1]}"
 veces = round(max(v for _, v in nuevas) / max(antes))
 
 inicio = (S / "index.html").read_text(encoding="utf-8")
@@ -215,7 +216,7 @@ pagina = f'''<!DOCTYPE html>
 </div></header>
 
 <section class="mp-cifras" aria-label="Tres datos para empezar"><div class="wrap">
-<ul><li><b>{num(max(v for _, v in nuevas))} mg/L</b> de manganeso en una muestra del 19 de diciembre en Los Almendros. La norma de riego es 0,2. {fte("L-034", "DGA y Ministerio de Salud")}</li>
+<ul><li><b>{num(max(v for _, v in nuevas))} mg/L</b> de manganeso en una muestra del {dpeor} en Los Almendros. La norma de riego es 0,2. <a href="https://repositoriodeis.minsal.cl/Publicaciones/vigilancia_calidad_de_aguas.html" target="_blank" rel="noopener">DGA y Ministerio de Salud{OT}</a></li>
 <li><b>3 cargos</b> formuló la SMA contra la empresa el 17 de diciembre. {fte("L-027", "SMA")}</li>
 <li><b>15 de enero</b> es la fecha hasta la que rige la paralización de la faena. {fte("L-081", "SMA")}</li></ul>
 <p class="nota"><b>La muestra es de agua del río, no de la llave.</b> El Gobierno informa que el agua potable es segura en Lo Barnechea, Vitacura, Las Condes y el resto de la región. <a href="https://www.gob.cl/reportemapocho/" target="_blank" rel="noopener">Ver el estado del día en el Reporte Mapocho<span class="skip"> (se abre en otra pestaña)</span></a>.</p>
@@ -247,7 +248,7 @@ pagina = f'''<!DOCTYPE html>
 </div></section>
 {extra}
 <section class="mp-mn" aria-labelledby="t-mn"><div class="wrap dos">
-<div><h2 id="t-mn">Una muestra del 19 de diciembre marcó {veces} veces el máximo de manganeso en 30 años</h2>
+<div><h2 id="t-mn">Una muestra del {dpeor} marcó {veces} veces el máximo de manganeso en 30 años</h2>
 <p>Es lo que muestran las mediciones de la DGA en Los Almendros, un punto del Mapocho en Lo Barnechea. Entre {a0} y {a1} se tomaron ahí {len(antes)} muestras.</p>
 <p class="nota">Una muestra no muestra necesariamente el máximo del día. Son datos preliminares de manganeso total, publicados por el <a href="https://repositoriodeis.minsal.cl/Publicaciones/vigilancia_calidad_de_aguas.html" target="_blank" rel="noopener">Ministerio de Salud y la DGA</a>. El valor habitual es la mediana. La última medición publicada en este punto es del {fecha(nuevas[-1][0])}. <a href="manganeso.csv" download>Descargar la serie</a>.</p></div>
 <figure class="barras mn"><figcaption><b>Manganeso en Los Almendros</b><br>En miligramos por litro</figcaption>
@@ -286,6 +287,18 @@ pagina = f'''<!DOCTYPE html>
 <details><summary>Ver los {len(B)} datos que buscamos y no encontramos</summary><ul class="faltan">{faltan}</ul></details>
 <p class="nota">¿Viste un error, tienes uno de esos datos o falta un hecho? <a href="#usar">Mira cómo aportar</a> o <a href="mailto:fundaciondatapublica@proton.me?subject=Los%20Bronces%3A%20correcci%C3%B3n">escríbenos</a>. Lo revisamos.</p>
 </div></section>
+<section class="mp-metodo" id="aporte" aria-labelledby="t-aporte"><div class="wrap">
+<h2 id="t-aporte">Qué aportamos a una conversación más amplia</h2>
+<div class="intro"><p>Instituciones, vecinas, vecinos e investigadores están reuniendo información sobre el Mapocho. Cada registro atiende una necesidad distinta y ninguno alcanza por sí solo. El nuestro sigue una pregunta: qué se decidió, con qué datos y qué falta por publicar.</p>
+<p>Si buscas otra cosa, quizás te sirva más uno de estos:</p></div>
+<ul class="lista">
+<li><b>Saber cómo está hoy el agua y qué recomienda la autoridad:</b> <a href="https://www.gob.cl/reportemapocho/" target="_blank" rel="noopener">Reporte Mapocho, del Gobierno{OT}</a>.</li>
+<li><b>Leer los documentos de la fiscalización:</b> <a href="https://snifa.sma.gob.cl/Sancionatorio/Ficha/4797" target="_blank" rel="noopener">expediente de la Superintendencia del Medio Ambiente{OT}</a>.</li>
+<li><b>Reportar lo que viste en tu barrio o ver el mapa de reportes:</b> <a href="https://ocdmapocho.cl/" target="_blank" rel="noopener">Observatorio Ciudadano Río Mapocho{OT}</a>.</li>
+<li><b>Conocer la historia de la mina, con mapa y mediciones:</b> <a href="https://losbronces.sebastianaraos.dev/" target="_blank" rel="noopener">Expediente Los Bronces, de Sebastián Araos{OT}</a>.</li>
+</ul>
+<p class="nota">Son iniciativas independientes de la fundación. Enlazarlas no significa que trabajen con nosotros. Si llevas otro registro, escríbenos y lo sumamos a las fuentes. Los datos que publicamos también se pueden usar en el tuyo.</p>
+</div></section>
 <section class="mp-usar" id="usar" aria-labelledby="t-usar"><div class="wrap">
 <h2 id="t-usar">Trabaja con estos datos</h2>
 <p class="intro">Son abiertos: puedes usarlos, corregirlos y completarlos, con <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">licencia CC BY-SA 4.0{OT}</a>.</p>
@@ -295,8 +308,7 @@ pagina = f'''<!DOCTYPE html>
 <li><h3>Completa</h3><p>Hay {len(B)} datos que buscamos y no encontramos. Quizás tienes uno.</p><p><a href="{GH}/issues/new?template=2-documento.yml" target="_blank" rel="noopener">Aportar un documento en GitHub{OT}</a></p></li>
 <li><h3>Reutiliza</h3><p>El repositorio trae el método, el diccionario de datos y la guía para colaborar.</p><p><a href="{GH}" target="_blank" rel="noopener">Ir al repositorio en GitHub{OT}</a></p></li>
 </ul>
-<p class="nota">Para usar los formularios necesitas una cuenta de GitHub, y lo que escribas ahí es público: no incluyas datos personales ni de salud. Si prefieres, <a href="mailto:fundaciondatapublica@proton.me?subject=Los%20Bronces%3A%20aporte">escríbenos</a>.</p>
-<p class="nota">Para seguir el caso en su origen: <a href="https://www.gob.cl/reportemapocho/" target="_blank" rel="noopener">Reporte Mapocho, del Gobierno{OT}</a>, <a href="https://snifa.sma.gob.cl/Sancionatorio/Ficha/4797" target="_blank" rel="noopener">expediente de la SMA{OT}</a> y <a href="https://ocdmapocho.cl/" target="_blank" rel="noopener">Observatorio Ciudadano Río Mapocho{OT}</a>, independiente de la fundación.</p>
+<p class="nota">Para usar los formularios necesitas una cuenta de GitHub, y lo que escribas ahí es público: no incluyas datos personales ni de salud. Si prefieres, escríbenos a <a href="mailto:fundaciondatapublica@proton.me?subject=Los%20Bronces%3A%20aporte">fundaciondatapublica@proton.me</a>.</p>
 <details><summary>Cómo citar o insertar en tu sitio</summary><div class="usos">
 <div><h3>Cita</h3><pre id="c-cita" tabindex="0">{e(CITA)}</pre><button type="button" class="btn btn-sec btn-chico" data-copiar="c-cita">Copiar cita</button> <button type="button" class="btn btn-sec btn-chico" data-copiar="c-bib">Copiar BibTeX</button><pre id="c-bib" hidden>{e(bib)}</pre></div>
 <div><h3>Insertar</h3><pre id="c-ins" tabindex="0">{e(insertar)}</pre><button type="button" class="btn btn-sec btn-chico" data-copiar="c-ins">Copiar código</button></div>
@@ -346,3 +358,6 @@ if not extra:
     nuevo, n = re.subn(r"<!-- mapocho-portada:inicio.*?<!-- mapocho-portada:fin -->", lambda _: bloque, inicio, flags=re.S)
     assert n == 1, "Faltan las marcas mapocho-portada en index.html"
     (S / "index.html").write_text(nuevo, encoding="utf-8")
+    # El mapa del sitio dice a los buscadores cuándo cambió la página.
+    mapa = (S / "sitemap.xml").read_text(encoding="utf-8")
+    (S / "sitemap.xml").write_text(re.sub(r"(/mapocho/</loc>\s*<lastmod>)[\d-]+", lambda m: m[1] + max(corte, PUB["fecha"]), mapa), encoding="utf-8")
