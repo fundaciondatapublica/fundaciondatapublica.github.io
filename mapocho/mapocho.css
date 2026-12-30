@@ -245,3 +245,32 @@ main .mp-usar { background: var(--papel-2); padding: 56px 0; }
 .mp-quien { font-size: 24px; margin: 40px 0 16px; color: var(--violeta); }
 .mp-falta .puertas h4 { font-size: 18px; margin: 0 0 6px; }
 .faltan li > span { display: block; line-height: 1.4; }
+
+/* Barra de ayuda: queda bajo el menú y acompaña al bajar */
+html { scroll-padding-top: 136px; }
+.insertado { scroll-padding-top: 0; }
+.ev, .fuente, .mp-hist, .mp-usar, main .jornadas, main .detalle { scroll-margin-top: 0; }
+.insertado .guia { display: none; }
+.guia { position: sticky; top: 69px; z-index: 40; background: #fff; border-block: 1px solid var(--filete); }
+.guia .wrap { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px 24px; min-height: 56px; }
+.guia summary { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 14px; font-size: 16px; font-weight: 700; color: #fff; background: var(--violeta); border-radius: var(--radio); cursor: pointer; list-style: none; }
+.guia summary::-webkit-details-marker { display: none; }
+.guia summary::after { content: "" / ""; width: 8px; height: 8px; margin-top: -4px; border: solid; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.guia [open] summary::after { margin-top: 4px; transform: rotate(225deg); }
+.guia-panel { position: absolute; left: var(--gutter); right: var(--gutter); top: 100%; margin: 0; padding: 8px; list-style: none; display: grid; gap: 4px; max-height: calc(100vh - 140px); overflow-y: auto; background: #fff; border: 1px solid var(--tinta-2); border-radius: 0 0 var(--radio) var(--radio); box-shadow: 0 12px 28px rgba(30, 27, 20, .18); }
+.guia-panel a { display: block; height: 100%; padding: 12px 14px; text-decoration: none; color: var(--tinta); border-radius: var(--radio); }
+.guia-panel a:hover { background: var(--papel); }
+.guia-panel a:focus-visible { outline-offset: -3px; }
+.guia-panel b { display: block; font-size: 17px; color: var(--violeta); text-decoration: underline; text-underline-offset: 3px; }
+.guia-panel span { font-size: 15px; line-height: 1.4; }
+.guia-partes { display: none; }
+@media (min-width: 700px) { .guia-panel { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 1000px) {
+  .guia-panel { grid-template-columns: repeat(3, 1fr); }
+  .guia-partes { display: flex; gap: 22px; }
+  .guia-partes a { display: inline-flex; align-items: center; min-height: 56px; font-size: 15px; font-weight: 600; color: var(--tinta); text-decoration: none; border-block: 4px solid transparent; }
+  .guia-partes a:hover { color: var(--violeta); text-decoration: underline; }
+  .guia-partes a[aria-current] { color: var(--violeta); font-weight: 800; border-bottom-color: var(--violeta); }
+}
+@media (max-width: 859px) { .barra-h { top: 127px; } }
+@media (max-height: 520px) { .guia { position: static; } html { scroll-padding-top: 80px; } .barra-h { top: 69px; } }

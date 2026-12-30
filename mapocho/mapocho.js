@@ -88,9 +88,13 @@
     pintar();
     var v = $('.ev').filter(pasa).length; avisoDia.textContent = v + (v === 1 ? ' hecho' : ' hechos') + ' con estos filtros';
   }); });
+  function limpiar(solo) {
+    $('.lt').forEach(function (b) { b.setAttribute('aria-pressed', String(!solo || b.dataset.k === solo)); });
+    actor.value = comuna.value = institucion.value = '';
+  }
   function desdeEnlace() {
     var n = document.getElementById(location.hash.slice(1)); if (!n) return;
-    if (n.classList.contains('ev')) { ir(n.closest('.jornada').dataset.dia); n.scrollIntoView(); }
+    if (n.classList.contains('ev')) { if (!pasa(n)) limpiar(); ir(n.closest('.jornada').dataset.dia); n.scrollIntoView(); }
     if (n.classList.contains('fuente')) { completa = true; filtrar(); n.scrollIntoView(); }
   }
   var completa = false, mas = document.getElementById('mas');
@@ -145,5 +149,30 @@
   en = 0; hitos[0].classList.add('actual'); pintarHito();
   document.getElementById('h-ant').addEventListener('click', function () { parar(); hito(en - 1); });
   document.getElementById('h-sig').addEventListener('click', function () { parar(); hito(en + 1); });
+  // Barra de ayuda: cada pregunta lleva a una vista ya preparada.
+  var ayuda = $('.guia-ayuda')[0], partes = $('.guia-partes a');
+  function cerrar(foco) { if (!ayuda.open) return; ayuda.open = false; if (foco) ayuda.querySelector('summary').focus(); }
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cerrar(ayuda.contains(document.activeElement)); });
+  document.addEventListener('click', function (ev) { if (!ayuda.contains(ev.target)) cerrar(); });
+  ayuda.addEventListener('focusout', function (ev) { if (ev.relatedTarget && !ayuda.contains(ev.relatedTarget)) cerrar(); });
+  $('.guia-panel a').forEach(function (a) { a.addEventListener('click', function () {
+    var v = a.dataset.ver;
+    if (v === 'dec' || v === 'comuna') {
+      limpiar(v === 'dec' ? 'dec' : ''); lista = v === 'dec'; pintar();
+      if (v === 'dec') { var t = $('.ev').filter(pasa).length; avisoDia.textContent = 'Lista con ' + t + ' decisiones del Estado'; }
+    }
+    if (v === 'q') { q.value = tema.value = ''; filtrar(); }
+    cerrar();
+    var foco = v === 'comuna' ? comuna : v === 'q' ? q : null;
+    if (foco) setTimeout(function () { foco.focus(); }, 0);
+  }); });
+  var destinos = partes.map(function (a) { return document.querySelector(a.getAttribute('href')); }), espera = 0;
+  function marcarParte() {
+    espera = 0; var k = -1;
+    destinos.forEach(function (d, i) { if (d.getBoundingClientRect().top < innerHeight * .35) k = i; });
+    partes.forEach(function (a, i) { if (i === k) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+  }
+  addEventListener('scroll', function () { if (!espera) espera = requestAnimationFrame(marcarParte); }, { passive: true });
+  marcarParte();
   filtrar(); pintar(); desdeEnlace(); addEventListener('hashchange', desdeEnlace);
 })();

@@ -230,6 +230,19 @@ pagina = f'''<!DOCTYPE html>
 <p class="mp-atajos"><a class="btn" href="#recorrido">Ver la historia</a> <a class="btn btn-sec" href="#falta">Ver lo que falta</a> <a class="btn btn-sec" href="#usar">Trabajar con los datos</a></p>
 </div></header>
 
+<div class="guia" id="guia"><div class="wrap">
+<details class="guia-ayuda"><summary>¿Qué puedo hacer aquí?</summary>
+<ul class="guia-panel">
+<li><a href="#recorrido"><b>Entender qué pasó</b><span>La historia en pocos pasos, para ponerte al día o contarla en clases.</span></a></li>
+<li><a href="#dias" data-ver="comuna"><b>Buscar mi comuna</b><span>Hechos de {len({c for x in LT for c in x["comuna"].split("; ") if c})} comunas por ahora, para informar a tus vecinos o preguntar al municipio.</span></a></li>
+<li><a href="#dias" data-ver="dec"><b>Revisar qué decidió el Estado</b><span>Cada decisión y su respaldo, para una nota, un oficio o una fiscalización.</span></a></li>
+<li><a href="#fuentes" data-ver="q"><b>Encontrar un documento</b><span>{len(F)} fuentes con enlace, para citar o verificar.</span></a></li>
+<li><a href="#falta"><b>Pedir lo que falta</b><span>{len(B)} datos por conseguir, para una solicitud de transparencia.</span></a></li>
+<li><a href="#usar"><b>Crear algo con los datos</b><span>Planillas abiertas, para un gráfico, un mapa o una investigación.</span></a></li>
+</ul></details>
+<nav class="guia-partes" aria-label="Partes de esta página"><a href="#recorrido">Historia</a><a href="#falta">Lo que falta</a><a href="#dias">Día a día</a><a href="#manganeso">El agua</a><a href="#fuentes">Fuentes</a><a href="#usar">Usar los datos</a></nav>
+</div></div>
+
 <section class="mp-cifras" aria-label="Tres datos para empezar"><div class="wrap">
 <ul><li><b>{num(max(v for _, v in nuevas))} mg/L</b> de manganeso en una muestra del {dpeor} en Los Almendros. Más arriba, junto a La Disputada, la DGA midió {dv(dmax):.0f} ese mismo día. La norma de riego es 0,2. <a href="https://repositoriodeis.minsal.cl/Publicaciones/vigilancia_calidad_de_aguas.html" target="_blank" rel="noopener">DGA y Ministerio de Salud{OT}</a></li>
 <li><b>3 cargos</b> formuló la SMA contra la empresa el 17 de diciembre. {fte("L-027", "SMA")}</li>
@@ -266,7 +279,7 @@ pagina = f'''<!DOCTYPE html>
 <p class="nota">«No encontramos» quiere decir solo eso: el documento puede existir y no estar a la vista. Al escribirnos, no incluyas datos personales ni de salud.</p>
 </div></section>
 
-<section class="mp-viz" aria-labelledby="t-linea"><div class="wrap">
+<section class="mp-viz" id="dias" aria-labelledby="t-linea"><div class="wrap">
 <h2 id="t-linea">Explora cada día</h2>
 <p class="intro">Aquí están los {len(LT)} hechos registrados hasta ahora. En {sin} de las {ndec} decisiones no encontramos publicados los datos o documentos de respaldo. En otras {par} encontramos solo una parte.</p>
 <div class="controles"><div class="leyenda" role="group" aria-label="Mostrar u ocultar tipos de hechos">{ley_t}</div>
@@ -281,7 +294,7 @@ pagina = f'''<!DOCTYPE html>
 <p class="solo-insertado">Fuente: <a href="{URL}" target="_blank" rel="noopener">Fundación Data Pública, fundaciondatapublica.org/mapocho</a> · {dia} · CC BY-SA 4.0</p>
 </div></section>
 {extra}
-<section class="mp-mn" aria-labelledby="t-mn"><div class="wrap dos">
+<section class="mp-mn" id="manganeso" aria-labelledby="t-mn"><div class="wrap dos">
 <div><h2 id="t-mn">Una muestra del {dpeor} marcó {veces} veces el máximo de manganeso en 30 años</h2>
 <p>Es lo que muestran las mediciones de la DGA en Los Almendros, un punto del Mapocho en Lo Barnechea. Entre {a0} y {a1} se tomaron ahí {len(antes)} muestras.</p>
 <p class="nota">Una muestra no muestra necesariamente el máximo del día. Son datos preliminares de manganeso total, publicados por el <a href="https://repositoriodeis.minsal.cl/Publicaciones/vigilancia_calidad_de_aguas.html" target="_blank" rel="noopener">Ministerio de Salud y la DGA</a>. El valor habitual es la mediana. El gráfico llega al {fecha(nuevas[-1][0])}. La medición más reciente que publicó el laboratorio de la DGA en este punto es del {fecha(dult["fecha"])}: {f"{dv(dult):.2f}".replace(".", ",")} mg/L. <a href="manganeso.csv" download>Descargar la serie</a>.</p>
