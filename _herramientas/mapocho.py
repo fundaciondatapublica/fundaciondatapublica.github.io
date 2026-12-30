@@ -19,7 +19,7 @@ def fecha(f):
     if len(p) == 3: return f"{int(p[2])} de {MES[int(p[1])-1]} de {p[0]}"
     if len(p) == 2: return f"{MES[int(p[1])-1]} de {p[0]}"
     return f or "sin fecha"
-corte = max(x["comprobado"] for x in F if x["comprobado"]); dia = fecha(corte)
+corte = max([x["comprobado"] for x in F if x["comprobado"]] + [json.loads((R / "publicacion.json").read_text(encoding="utf-8"))["fecha"]]); dia = fecha(corte)
 URL = "https://fundaciondatapublica.org/mapocho/"
 PUB = json.loads((R / "publicacion.json").read_text(encoding="utf-8"))
 AUT = PUB["autores"]; NOMBRE = PUB["titulo"].split(". ")[0]
@@ -64,7 +64,7 @@ def evento(x):
     k = CT[x["tipo"]]; ext = ""
     if k == "dec": ext = f'<p class="dato"><b>¿Están los datos o documentos?</b> {con_fuentes(x["datos_o_respuesta"])}.</p>'
     elif k == "ped": ext = f'<p class="dato"><b>¿Hubo respuesta?</b> {e(x["datos_o_respuesta"])}.</p>'
-    fuente = x["datos_o_respuesta"] if k == "dic" else ("Fuente: " + x["respaldo"].lower())
+    fuente = "Fuente: " + x["respaldo"].lower() + (", " + x["datos_o_respuesta"] if k == "dic" else "")
     nota = " · fecha de la nota" if x["fecha_de_la_nota"] == "Sí" else ""
     det = x["detalle"]
     return (f'<li class="ev {k}" id="{x["id"]}" data-k="{k}" data-a="{e(x["actor"])}"><p class="meta"><i class="{k}"></i>{e(x["tipo"])} · {e(x["actor"])}{nota}</p><h4>{e(x["titulo"])}</h4>'
