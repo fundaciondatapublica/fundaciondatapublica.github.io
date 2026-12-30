@@ -194,7 +194,7 @@ pagina = f'''<!DOCTYPE html>
 <meta property="og:image" content="{URL}compartir.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="{NOMBRE}. {len(F)} fuentes y {len(B)} datos que no encontramos.">
+<meta property="og:image:alt" content="Cuenten la dura. {NOMBRE}. Cómo empezó y cómo sigue, paso a paso.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#4C1D95">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
