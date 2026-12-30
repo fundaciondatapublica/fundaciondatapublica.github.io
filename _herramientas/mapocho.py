@@ -95,6 +95,8 @@ MN = tabla("datos/manganeso-los-almendros.csv")
 import statistics
 antes = [float(x["valor_mg_l"] or x["limite_cuantificacion_mg_l"] or 0) for x in MN if x["fecha"] < "2026-11-25"]
 nuevas = [(x["fecha"], float(x["valor_mg_l"])) for x in MN if x["fecha"] >= "2026-11-25" and x["valor_mg_l"]]
+DGA = tabla("datos/manganeso-informes-dga.csv"); dv = lambda x: float((x["manganeso_total_mg_l"] or "0").lstrip("<"))
+dmax = max(DGA, key=dv); dult = [x for x in DGA if "ALMENDROS" in x["punto"].upper() and x["manganeso_total_mg_l"]][-1]
 sobre = sum(v > .2 for v in antes); a0, a1 = MN[0]["fecha"][:4], max(x["fecha"] for x in MN if x["fecha"] < "2026-11-25")[:4]
 num = lambda v: (f"{v:.1f}" if v >= 1 else f"{v:.2f}").replace(".", ",")
 tope = max(v for _, v in nuevas) * 1.02
@@ -216,7 +218,7 @@ pagina = f'''<!DOCTYPE html>
 </div></header>
 
 <section class="mp-cifras" aria-label="Tres datos para empezar"><div class="wrap">
-<ul><li><b>{num(max(v for _, v in nuevas))} mg/L</b> de manganeso en una muestra del {dpeor} en Los Almendros. La norma de riego es 0,2. <a href="https://repositoriodeis.minsal.cl/Publicaciones/vigilancia_calidad_de_aguas.html" target="_blank" rel="noopener">DGA y Ministerio de Salud{OT}</a></li>
+<ul><li><b>{num(max(v for _, v in nuevas))} mg/L</b> de manganeso en una muestra del {dpeor} en Los Almendros. Más arriba, junto a La Disputada, la DGA midió {dv(dmax):.0f} ese mismo día. La norma de riego es 0,2. <a href="https://repositoriodeis.minsal.cl/Publicaciones/vigilancia_calidad_de_aguas.html" target="_blank" rel="noopener">DGA y Ministerio de Salud{OT}</a></li>
 <li><b>3 cargos</b> formuló la SMA contra la empresa el 17 de diciembre. {fte("L-027", "SMA")}</li>
 <li><b>15 de enero</b> es la fecha hasta la que rige la paralización de la faena. {fte("L-081", "SMA")}</li></ul>
 <p class="nota"><b>La muestra es de agua del río, no de la llave.</b> El Gobierno informa que el agua potable es segura en Lo Barnechea, Vitacura, Las Condes y el resto de la región. <a href="https://www.gob.cl/reportemapocho/" target="_blank" rel="noopener">Ver el estado del día en el Reporte Mapocho<span class="skip"> (se abre en otra pestaña)</span></a>.</p>
@@ -250,7 +252,8 @@ pagina = f'''<!DOCTYPE html>
 <section class="mp-mn" aria-labelledby="t-mn"><div class="wrap dos">
 <div><h2 id="t-mn">Una muestra del {dpeor} marcó {veces} veces el máximo de manganeso en 30 años</h2>
 <p>Es lo que muestran las mediciones de la DGA en Los Almendros, un punto del Mapocho en Lo Barnechea. Entre {a0} y {a1} se tomaron ahí {len(antes)} muestras.</p>
-<p class="nota">Una muestra no muestra necesariamente el máximo del día. Son datos preliminares de manganeso total, publicados por el <a href="https://repositoriodeis.minsal.cl/Publicaciones/vigilancia_calidad_de_aguas.html" target="_blank" rel="noopener">Ministerio de Salud y la DGA</a>. El valor habitual es la mediana. La última medición publicada en este punto es del {fecha(nuevas[-1][0])}. <a href="manganeso.csv" download>Descargar la serie</a>.</p></div>
+<p class="nota">Una muestra no muestra necesariamente el máximo del día. Son datos preliminares de manganeso total, publicados por el <a href="https://repositoriodeis.minsal.cl/Publicaciones/vigilancia_calidad_de_aguas.html" target="_blank" rel="noopener">Ministerio de Salud y la DGA</a>. El valor habitual es la mediana. El gráfico llega al {fecha(nuevas[-1][0])}. La medición más reciente que publicó el laboratorio de la DGA en este punto es del {fecha(dult["fecha"])}: {f"{dv(dult):.2f}".replace(".", ",")} mg/L. <a href="manganeso.csv" download>Descargar la serie</a>.</p>
+<p><b>Más arriba el valor fue mayor.</b> El {fecha(dmax["fecha"])}, en la confluencia con el estero La Disputada, la DGA midió {dv(dmax):.0f} mg/L. <a href="manganeso-dga.csv" download>Descargar las {len(DGA)} muestras de la DGA</a> o <a href="https://sniaqa.mop.gob.cl/informes-laboratorio-ambiental/" target="_blank" rel="noopener">ver los informes en su sitio{OT}</a>.</p></div>
 <figure class="barras mn"><figcaption><b>Manganeso en Los Almendros</b><br>En miligramos por litro</figcaption>
 <p class="grupo">Antes, entre {a0} y {a1}</p>{mn_ref}<p class="grupo">Desde el primer rebalse</p>{mn_nue}</figure>
 </div></section>
@@ -323,7 +326,7 @@ pagina = f'''<!DOCTYPE html>
 </html>
 '''
 (S / "mapocho" / ("vista-previa.html" if extra else "index.html")).write_text(pagina, encoding="utf-8")
-for a, b in (("linea", "../linea-de-tiempo/linea"), ("fuentes", "fuentes"), ("faltan", "brechas"), ("manganeso", "../datos/manganeso-los-almendros")):
+for a, b in (("linea", "../linea-de-tiempo/linea"), ("fuentes", "fuentes"), ("faltan", "brechas"), ("manganeso", "../datos/manganeso-los-almendros"), ("manganeso-dga", "../datos/manganeso-informes-dga")):
     (S / f"mapocho/{a}.csv").write_bytes(b"\xef\xbb\xbf" + (R / f"catalogo/{b}.csv").read_bytes())
 print(len(LT), "hechos,", len(F), "fuentes,", len(B), "faltantes;", n)
 
