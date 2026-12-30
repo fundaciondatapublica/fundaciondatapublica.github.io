@@ -211,13 +211,14 @@ pagina = f'''<!DOCTYPE html>
 <p class="kicker">Vertimientos al río Mapocho · revisado el {dia}</p>
 <h1><span>Los Bronces</span> <span>en el Mapocho:</span> <span>qué pasó y con</span> <span>qué datos se decidió</span></h1>
 <p class="bajada">Seguimos los vertimientos de la mina Los Bronces, de Anglo American Sur, controlada por Anglo American: lo que ocurre en el río, lo que decide el Estado y cómo responde a quienes piden información.</p>
-<p class="atajos"><a class="btn" href="#recorrido">Ver la historia</a> <a class="btn btn-sec" href="#usar">Trabajar con los datos</a></p>
+<p class="mp-atajos"><a class="btn" href="#recorrido">Ver la historia</a> <a class="btn btn-sec" href="#usar">Trabajar con los datos</a></p>
 </div></header>
 
 <section class="mp-cifras" aria-label="Tres datos para empezar"><div class="wrap">
 <ul><li><b>{num(max(v for _, v in nuevas))} mg/L</b> de manganeso en una muestra del 19 de diciembre en Los Almendros. La norma de riego es 0,2. {fte("L-034", "DGA y Ministerio de Salud")}</li>
 <li><b>3 cargos</b> formuló la SMA contra la empresa el 17 de diciembre. {fte("L-027", "SMA")}</li>
 <li><b>15 de enero</b> es la fecha hasta la que rige la paralización de la faena. {fte("L-081", "SMA")}</li></ul>
+<p class="nota"><b>La muestra es de agua del río, no de la llave.</b> El Gobierno informa que el agua potable es segura en Lo Barnechea, Vitacura, Las Condes y el resto de la región. <a href="https://www.gob.cl/reportemapocho/" target="_blank" rel="noopener">Ver el estado del día en el Reporte Mapocho<span class="skip"> (se abre en otra pestaña)</span></a>.</p>
 <p class="nota">Los procedimientos y las causas están en curso: ninguno es una condena.</p>
 </div></section>
 
